@@ -310,7 +310,7 @@ export default function App() {
   const handleSignIn = async () => {
     if (!auth || !googleProvider) {
       showToast(
-        { message: 'Add VITE_FIREBASE_* keys in Vercel to enable Google Sign-In.' },
+        { message: 'Add FIREBASE_* keys in Vercel to enable Google Sign-In.' },
         4500
       );
       return;

@@ -2,11 +2,23 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), ['VITE_', 'FIREBASE_']);
+  const readFirebaseKey = (name: string) => env[name] || process.env[name] || '';
+
   return {
+    define: {
+      'import.meta.env.FIREBASE_API_KEY': JSON.stringify(readFirebaseKey('FIREBASE_API_KEY')),
+      'import.meta.env.FIREBASE_AUTH_DOMAIN': JSON.stringify(readFirebaseKey('FIREBASE_AUTH_DOMAIN')),
+      'import.meta.env.FIREBASE_PROJECT_ID': JSON.stringify(readFirebaseKey('FIREBASE_PROJECT_ID')),
+      'import.meta.env.FIREBASE_STORAGE_BUCKET': JSON.stringify(readFirebaseKey('FIREBASE_STORAGE_BUCKET')),
+      'import.meta.env.FIREBASE_MESSAGING_SENDER_ID': JSON.stringify(readFirebaseKey('FIREBASE_MESSAGING_SENDER_ID')),
+      'import.meta.env.FIREBASE_APP_ID': JSON.stringify(readFirebaseKey('FIREBASE_APP_ID')),
+      'import.meta.env.FIREBASE_DATABASE_ID': JSON.stringify(readFirebaseKey('FIREBASE_DATABASE_ID')),
+    },
     plugins: [
       react(),
       tailwindcss(),

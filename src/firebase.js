@@ -14,15 +14,41 @@ const localEntry = Object.values(localConfigs)[0];
 const localConfig = (localEntry && (localEntry.default || localEntry)) || {};
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || localConfig.apiKey || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || localConfig.authDomain || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || localConfig.projectId || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || localConfig.storageBucket || '',
+  apiKey:
+    import.meta.env.FIREBASE_API_KEY ||
+    import.meta.env.VITE_FIREBASE_API_KEY ||
+    localConfig.apiKey ||
+    '',
+  authDomain:
+    import.meta.env.FIREBASE_AUTH_DOMAIN ||
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+    localConfig.authDomain ||
+    '',
+  projectId:
+    import.meta.env.FIREBASE_PROJECT_ID ||
+    import.meta.env.VITE_FIREBASE_PROJECT_ID ||
+    localConfig.projectId ||
+    '',
+  storageBucket:
+    import.meta.env.FIREBASE_STORAGE_BUCKET ||
+    import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ||
+    localConfig.storageBucket ||
+    '',
   messagingSenderId:
-    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || localConfig.messagingSenderId || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || localConfig.appId || '',
+    import.meta.env.FIREBASE_MESSAGING_SENDER_ID ||
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ||
+    localConfig.messagingSenderId ||
+    '',
+  appId:
+    import.meta.env.FIREBASE_APP_ID ||
+    import.meta.env.VITE_FIREBASE_APP_ID ||
+    localConfig.appId ||
+    '',
   firestoreDatabaseId:
-    import.meta.env.VITE_FIREBASE_DATABASE_ID || localConfig.firestoreDatabaseId || '(default)',
+    import.meta.env.FIREBASE_DATABASE_ID ||
+    import.meta.env.VITE_FIREBASE_DATABASE_ID ||
+    localConfig.firestoreDatabaseId ||
+    '(default)',
 };
 
 export const isFirebaseConfigured = Boolean(
