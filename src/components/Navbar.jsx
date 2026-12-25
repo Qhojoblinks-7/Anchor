@@ -8,14 +8,14 @@ import {
   HeartHandshake,
   Bell,
   BellRing,
+  Search,
 } from 'lucide-react';
-import PWAInstallButton from './PWAInstallButton.jsx';
 
 const NAV_TABS = [
   { id: 'today', label: 'Today', mobileLabel: 'Today', Icon: Sun },
-  { id: 'wins', label: 'Wins Ledger', mobileLabel: 'Wins', Icon: Award },
-  { id: 'tasks', label: 'All Tasks', mobileLabel: 'Tasks', Icon: CheckSquare },
-  { id: 'shared', label: 'Shared Plans', mobileLabel: 'Together', Icon: HeartHandshake },
+  { id: 'wins', label: 'Wins', mobileLabel: 'Wins', Icon: Award },
+  { id: 'tasks', label: 'Tasks', mobileLabel: 'Tasks', Icon: CheckSquare },
+  { id: 'shared', label: 'Together', mobileLabel: 'Together', Icon: HeartHandshake },
 ];
 
 export default function Navbar({
@@ -26,6 +26,7 @@ export default function Navbar({
   onOpenQuickAdd,
   onOpenSettings,
   onOpenReminders,
+  onOpenQuickJump,
   remindersEnabled,
   user,
   authReady,
@@ -36,7 +37,7 @@ export default function Navbar({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#050507]/90 pt-safe backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:gap-8">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-16 lg:gap-8">
           {/* Zone 1: Single-element brand wordmark */}
           <button
             type="button"
@@ -73,27 +74,29 @@ export default function Navbar({
             })}
           </nav>
 
-          {/* Zone 3: Quick actions & App Settings */}
-          <div className="flex items-center gap-2 shrink-0">
-            <PWAInstallButton compact />
+          {/* Zone 3: Focused actions */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenQuickJump && (
+              <button
+                type="button"
+                onClick={onOpenQuickJump}
+                aria-label="Search and quick jump (Command+K)"
+                title="Quick jump (⌘K)"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] shrink-0"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
 
             <button
               type="button"
               onClick={onOpenWrapUp}
               aria-label="Evening Wrap-Up"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-2 text-xs font-medium text-[#d4d4d8] transition-transform active:scale-[0.96] hover:bg-white/[0.11] hover:text-[#f4f4f5] sm:px-3.5 whitespace-nowrap shrink-0"
+              title="Evening Wrap-Up"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] sm:px-3 whitespace-nowrap shrink-0"
             >
-              <Moon className="h-3.5 w-3.5 text-teal-300/80" aria-hidden="true" />
+              <Moon className="h-4 w-4 text-teal-300/80" aria-hidden="true" />
               <span className="hidden sm:inline">Wrap-Up</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenLogWin}
-              className="hidden lg:inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-4 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Log Win</span>
             </button>
 
             <button
@@ -101,10 +104,10 @@ export default function Navbar({
               onClick={onOpenReminders}
               aria-label={remindersEnabled ? 'Daily reminders (active)' : 'Daily reminders'}
               title={remindersEnabled ? 'Daily reminders active' : 'Daily reminders'}
-              className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full transition-transform active:scale-[0.96] shrink-0 ${
+              className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full transition-colors shrink-0 ${
                 remindersEnabled
-                  ? 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
-                  : 'bg-white/[0.06] text-[#a1a1aa] hover:bg-white/[0.11] hover:text-[#f4f4f5]'
+                  ? 'text-amber-200 hover:bg-amber-400/15'
+                  : 'text-[#a1a1aa] hover:bg-white/[0.06] hover:text-[#f4f4f5]'
               }`}
             >
               {remindersEnabled ? (
@@ -117,8 +120,9 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSettings}
-              aria-label="Account and app settings"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-full bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-[#d4d4d8] transition-transform active:scale-[0.96] hover:bg-white/[0.11] hover:text-[#f4f4f5] xl:px-3.5 whitespace-nowrap shrink-0"
+              aria-label="Account and settings"
+              title="Account and settings"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
             >
               {authReady && user?.photoURL ? (
                 <img
@@ -128,11 +132,22 @@ export default function Navbar({
                   className="h-6 w-6 rounded-full object-cover"
                 />
               ) : (
-                <SlidersHorizontal className="h-4 w-4 text-[#a1a1aa]" aria-hidden="true" />
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="hidden xl:inline max-w-[96px] truncate">
-                {authReady && user ? user.displayName?.split(' ')[0] || 'Settings' : 'Settings'}
-              </span>
+              {authReady && user && (
+                <span className="hidden xl:inline max-w-[84px] truncate text-[#d4d4d8]">
+                  {user.displayName?.split(' ')[0]}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenLogWin}
+              className="hidden lg:inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-4 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 ml-1"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Log Win</span>
             </button>
           </div>
         </div>

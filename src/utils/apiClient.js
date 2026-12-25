@@ -14,7 +14,10 @@ export function clearSessionToken() {
 }
 
 async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
-  const headers = { Accept: 'application/json' };
+  const headers = {
+    Accept: 'application/json',
+    'X-Anchor-Client': '1',
+  };
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
@@ -25,6 +28,7 @@ async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
   const res = await fetch(path, {
     method,
     headers,
+    credentials: 'same-origin',
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
@@ -38,6 +42,16 @@ async function apiRequest(path, { method = 'GET', body, auth = true } = {}) {
 }
 
 // --- Auth ---
+export async function fetchCurrentSession() {
+  try {
+    const data = await apiRequest('/api/auth/me');
+    return data?.user || null;
+  } catch (err) {
+    if (err?.status === 401) return null;
+    throw err;
+  }
+}
+
 export async function registerAccount({ displayName, email, password }) {
   const data = await apiRequest('/api/auth/register', {
     method: 'POST',

@@ -13,6 +13,7 @@ import SettingsSheet from './components/SettingsSheet.jsx';
 import RemindersSheet from './components/RemindersSheet.jsx';
 import Toast from './components/Toast.jsx';
 import OfflineIndicator from './components/OfflineIndicator.jsx';
+import CommandPalette from './components/CommandPalette.jsx';
 import { useDailyReminders } from './hooks/useDailyReminders.js';
 import { SEED_DATA, createId, getTodayDateString } from './data/seedData.js';
 import {
@@ -31,6 +32,7 @@ import {
   deleteLifePlanApi,
   deleteTaskApi,
   deleteWinApi,
+  fetchCurrentSession,
   fetchCurrentSpaceApi,
   fetchWorkspace,
   joinSharedSpaceApi,
@@ -83,6 +85,8 @@ export default function App() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
+  const [focusTask, setFocusTask] = useState(null);
 
   // Toast
   const [toast, setToast] = useState(null);
@@ -122,6 +126,7 @@ export default function App() {
     setSpaceMembers([]);
     setSpacePlans([]);
     setSpaceLoading(false);
+    setFocusTask(null);
   }, []);
 
   const applySpaceSnapshot = useCallback((spaceData) => {
@@ -166,10 +171,65 @@ export default function App() {
     }
   }, [applySpaceSnapshot]);
 
+  // Restore persistent HttpOnly cookie session silently on load
+  useEffect(() => {
+    let active = true;
+    fetchCurrentSession()
+      .then((sessionUser) => {
+        if (!active || !sessionUser) return;
+        setUser(sessionUser);
+        loadAuthenticatedData().catch(() => {
+          if (active) resetCloudSessionState();
+        });
+      })
+      .catch(() => {
+        // Ignore silent session check failures
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadAuthenticatedData, resetCloudSessionState]);
+
+  // Global Cmd/Ctrl + K Quick Jump shortcut
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickJumpOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleStartFocusTask = useCallback((task) => {
+    setFocusTask(task);
+    setActiveTab('today');
+  }, []);
+
   const uid = user?.uid || null;
   const isCloudMode = Boolean(authReady && uid);
   const appState = isCloudMode ? cloudState : localAppState;
   const activeSharedPlans = isCloudMode ? spacePlans : localAppState.sharedPlans || [];
+
+  const handleRefreshSpace = useCallback(async () => {
+    if (!isCloudMode) return;
+    try {
+      const spaceData = await fetchCurrentSpaceApi();
+      applySpaceSnapshot(spaceData);
+    } catch (err) {
+      handleApiError(err, 'Could not refresh shared space.');
+    }
+  }, [isCloudMode, applySpaceSnapshot, handleApiError]);
+
+  useEffect(() => {
+    if (!isCloudMode || activeTab !== 'shared') return;
+    fetchCurrentSpaceApi()
+      .then(applySpaceSnapshot)
+      .catch(() => {
+        // Silent background refresh when switching tabs
+      });
+  }, [isCloudMode, activeTab, applySpaceSnapshot]);
 
   const reminders = useDailyReminders({
     wins: appState.wins,
@@ -493,9 +553,23 @@ export default function App() {
   };
 
   const handleSetTaskStatus = (taskId, status) => {
+    if (status !== 'todo') {
+      setFocusTask((prev) => (prev?.id === taskId ? null : prev));
+    }
+
     const notifyStatus = () => {
       if (status === 'deferred') {
-        showToast({ message: 'Gently moved out of today’s focus.' }, 3200);
+        showToast(
+          {
+            message: 'Moved out of today’s focus.',
+            actionLabel: 'Undo',
+            onAction: () => {
+              dismissToast();
+              handleSetTaskStatus(taskId, 'todo');
+            },
+          },
+          4800
+        );
       } else if (status === 'todo') {
         showToast({ message: 'Task moved back to Active.' }, 2800);
       }
@@ -521,6 +595,7 @@ export default function App() {
   };
 
   const handleCompleteTask = (task) => {
+    setFocusTask((prev) => (prev?.id === task.id ? null : prev));
     const showWinCaptureToast = () => {
       showToast(
         {
@@ -563,6 +638,7 @@ export default function App() {
   };
 
   const handleDeleteTask = (taskId) => {
+    setFocusTask((prev) => (prev?.id === taskId ? null : prev));
     if (isCloudMode) {
       deleteTaskApi(taskId)
         .then((res) => {
@@ -856,6 +932,7 @@ export default function App() {
           reminders.refreshPermission();
           setRemindersOpen(true);
         }}
+        onOpenQuickJump={() => setQuickJumpOpen(true)}
         remindersEnabled={reminders.config.enabled}
         user={user}
         authReady={authReady}
@@ -876,6 +953,7 @@ export default function App() {
           <>
             {activeTab === 'today' && (
               <TodayView
+                user={user}
                 wins={appState.wins}
                 tasks={appState.tasks}
                 checkIns={appState.checkIns}
@@ -883,6 +961,7 @@ export default function App() {
                 onChangeEnergy={setSelectedEnergy}
                 onRunCheckIn={handleRunCheckIn}
                 onTogglePinWin={handleTogglePinWin}
+                onAddTask={handleAddTask}
                 onCompleteTask={handleCompleteTask}
                 onDeferTask={(id) => handleSetTaskStatus(id, 'deferred')}
                 onUpdateSmallestStep={handleUpdateSmallestStep}
@@ -891,6 +970,8 @@ export default function App() {
                 dueReminder={reminders.dueReminder}
                 onDismissDueReminder={reminders.dismissDueReminder}
                 onTriggerReminderAction={handleTriggerReminderAction}
+                activeFocusTask={focusTask}
+                onChangeFocusTask={setFocusTask}
               />
             )}
 
@@ -912,6 +993,7 @@ export default function App() {
                 onCompleteTask={handleCompleteTask}
                 onSetTaskStatus={handleSetTaskStatus}
                 onDeleteTask={handleDeleteTask}
+                onStartFocus={handleStartFocusTask}
               />
             )}
 
@@ -925,6 +1007,7 @@ export default function App() {
                 spaceMembers={spaceMembers}
                 spaceLoading={spaceLoading}
                 plans={activeSharedPlans}
+                onRefreshSpace={handleRefreshSpace}
                 onCreateSpace={handleCreateSpace}
                 onJoinSpace={handleJoinSpace}
                 onRotateInvite={handleRotateInvite}
@@ -1034,6 +1117,23 @@ export default function App() {
         onClose={() => setAuthModalOpen(false)}
         onLogin={handleLogin}
         onRegister={handleRegister}
+      />
+
+      <CommandPalette
+        isOpen={quickJumpOpen}
+        onClose={() => setQuickJumpOpen(false)}
+        wins={appState.wins}
+        tasks={appState.tasks}
+        plans={activeSharedPlans}
+        onSelectTab={setActiveTab}
+        onStartFocus={handleStartFocusTask}
+        onLogWin={handleOpenNewWin}
+        onWrapUp={() => setWrapUpOpen(true)}
+        onOpenReminders={() => {
+          reminders.refreshPermission();
+          setRemindersOpen(true);
+        }}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       <Toast toast={toast} onDismiss={dismissToast} />

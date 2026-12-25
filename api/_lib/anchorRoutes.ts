@@ -40,6 +40,7 @@ export interface BackendRequest {
 export interface BackendResponse {
   status: (code: number) => BackendResponse;
   json: (body: unknown) => void;
+  setHeader?: (name: string, value: string | string[]) => void;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -78,11 +79,85 @@ function parseJsonBody(rawBody: unknown): Record<string, unknown> {
   return rawBody && typeof rawBody === 'object' ? (rawBody as Record<string, unknown>) : {};
 }
 
+const SESSION_COOKIE_NAME = 'anchor_session';
+const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+
+function parseCookies(req: BackendRequest): Record<string, string> {
+  const raw = req.headers.cookie;
+  const header = Array.isArray(raw) ? raw[0] : raw || '';
+  const out: Record<string, string> = {};
+  if (!header) return out;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        out[key] = val;
+      }
+    }
+  }
+  return out;
+}
+
+function isHttpsRequest(req: BackendRequest): boolean {
+  const protoRaw = req.headers['x-forwarded-proto'];
+  const proto = (Array.isArray(protoRaw) ? protoRaw[0] : protoRaw || '').toLowerCase();
+  if (proto.includes('https')) return true;
+  const originRaw = req.headers.origin;
+  const origin = (Array.isArray(originRaw) ? originRaw[0] : originRaw || '').toLowerCase();
+  return origin.startsWith('https://');
+}
+
+function setSessionCookie(req: BackendRequest, res: BackendResponse, token: string) {
+  if (!res.setHeader) return;
+  const https = isHttpsRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
+    'HttpOnly',
+    https ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (https) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearSessionCookie(req: BackendRequest, res: BackendResponse) {
+  if (!res.setHeader) return;
+  const https = isHttpsRequest(req);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'Max-Age=0',
+    'HttpOnly',
+    https ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (https) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
 function extractBearerToken(req: BackendRequest): string {
   const headerRaw = req.headers.authorization;
   const header = Array.isArray(headerRaw) ? headerRaw[0] : headerRaw || '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
   return match ? match[1].trim() : '';
+}
+
+function extractAuthToken(req: BackendRequest): { token: string; fromCookie: boolean } {
+  const bearer = extractBearerToken(req);
+  if (bearer) return { token: bearer, fromCookie: false };
+  const cookies = parseCookies(req);
+  const cookieToken = cookies[SESSION_COOKIE_NAME] || '';
+  return { token: cookieToken, fromCookie: Boolean(cookieToken) };
+}
+
+function hasClientHeader(req: BackendRequest): boolean {
+  const hdr = req.headers['x-anchor-client'];
+  return Boolean(Array.isArray(hdr) ? hdr[0] : hdr);
 }
 
 function getAuthedUser(state: DatabaseState, token: string): UserRecord | null {
@@ -265,6 +340,7 @@ export async function handleAnchorApiRequest(req: BackendRequest, res: BackendRe
         res.status(result.status).json({ error: result.error });
         return true;
       }
+      setSessionCookie(req, res, result.token);
       res.status(201).json({ token: result.token, user: result.user });
       return true;
     }
@@ -299,24 +375,34 @@ export async function handleAnchorApiRequest(req: BackendRequest, res: BackendRe
         res.status(result.status).json({ error: result.error });
         return true;
       }
+      setSessionCookie(req, res, result.token);
       res.status(200).json({ token: result.token, user: result.user });
       return true;
     }
 
     if (pathname === '/api/auth/logout' && method === 'POST') {
-      const token = extractBearerToken(req);
+      const { token, fromCookie } = extractAuthToken(req);
+      if (fromCookie && !hasClientHeader(req)) {
+        res.status(403).json({ error: 'Missing required client header.' });
+        return true;
+      }
       if (token) {
         await withDbTransaction((state) => {
           delete state.sessions[hashToken(token)];
         });
       }
+      clearSessionCookie(req, res);
       res.status(200).json({ ok: true });
       return true;
     }
 
-    const token = extractBearerToken(req);
+    const { token, fromCookie } = extractAuthToken(req);
     if (!token) {
       res.status(401).json({ error: 'Please sign in to continue.' });
+      return true;
+    }
+    if (fromCookie && method !== 'GET' && !hasClientHeader(req)) {
+      res.status(403).json({ error: 'Missing required client header.' });
       return true;
     }
 

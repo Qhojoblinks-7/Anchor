@@ -10,14 +10,10 @@ import {
   ArrowUpRight,
   LogOut,
   HeartHandshake,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { LIFE_PLAN_HORIZONS, SEED_DATA } from '../data/seedData.js';
-
-const STATUS_LABELS = {
-  exploring: 'Exploring',
-  active: 'Active',
-  achieved: 'Achieved',
-};
 
 export default function SharedPlansView({
   isCloudMode,
@@ -28,6 +24,7 @@ export default function SharedPlansView({
   spaceMembers,
   spaceLoading,
   plans,
+  onRefreshSpace,
   onCreateSpace,
   onJoinSpace,
   onRotateInvite,
@@ -44,6 +41,7 @@ export default function SharedPlansView({
   const [horizonFilter, setHorizonFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('open');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [expandedPlanId, setExpandedPlanId] = useState(null);
 
   // Create / Join forms (when signed in without a space yet)
   const [setupMode, setSetupMode] = useState('create');
@@ -117,29 +115,28 @@ export default function SharedPlansView({
     }
   };
 
-  // Cloud mode: signed in, loading space
   if (isCloudMode && spaceId && spaceLoading) {
     return (
-      <div className="space-y-6">
-        <div className="h-28 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
+      <div className="space-y-4">
+        <div className="h-24 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="h-48 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
-          <div className="h-48 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
+          <div className="h-40 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
+          <div className="h-40 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
         </div>
       </div>
     );
   }
 
-  // Cloud mode: signed in, not paired/created a shared space yet
+  // Signed in, not paired yet
   if (isCloudMode && !spaceId) {
     return (
-      <div className="mx-auto max-w-xl space-y-6">
+      <div className="mx-auto max-w-lg space-y-5">
         <div className="space-y-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f4f4f5]">
-            Shared Life Plans
+            Shared Plans
           </h1>
-          <p className="text-sm text-[#a1a1aa]">
-            Optional private space for the two of you to align horizons and share gentle next steps.
+          <p className="text-xs text-[#a1a1aa]">
+            Create a private 2-person space or join your partner with an invite code.
           </p>
         </div>
 
@@ -150,7 +147,7 @@ export default function SharedPlansView({
               setSetupMode('create');
               setSpaceActionError('');
             }}
-            className={`min-h-[38px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               setupMode === 'create'
                 ? 'bg-white/[0.12] text-[#f4f4f5]'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
@@ -164,7 +161,7 @@ export default function SharedPlansView({
               setSetupMode('join');
               setSpaceActionError('');
             }}
-            className={`min-h-[38px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
               setupMode === 'join'
                 ? 'bg-white/[0.12] text-[#f4f4f5]'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
@@ -175,7 +172,7 @@ export default function SharedPlansView({
         </div>
 
         {spaceActionError && (
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-200">
+          <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-200">
             {spaceActionError}
           </div>
         )}
@@ -183,7 +180,7 @@ export default function SharedPlansView({
         {setupMode === 'create' ? (
           <form onSubmit={handleCreateSubmit} className="space-y-4">
             <div className="space-y-3">
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="space-name-input" className="block text-xs font-medium text-[#a1a1aa]">
                   Space name
                 </label>
@@ -198,9 +195,9 @@ export default function SharedPlansView({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="creator-name-input" className="block text-xs font-medium text-[#a1a1aa]">
-                  Your first name or nickname
+                  Your name
                 </label>
                 <input
                   id="creator-name-input"
@@ -217,18 +214,18 @@ export default function SharedPlansView({
             <button
               type="submit"
               disabled={spaceActionPending}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-5 py-2.5 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-5 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
             >
               <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-              <span>{spaceActionPending ? 'Creating...' : 'Create Shared Space'}</span>
+              <span>{spaceActionPending ? 'Creating...' : 'Create Space'}</span>
             </button>
           </form>
         ) : (
           <form onSubmit={handleJoinSubmit} className="space-y-4">
             <div className="space-y-3">
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="invite-code-input" className="block text-xs font-medium text-[#a1a1aa]">
-                  Partner&apos;s 8-character invite code
+                  Invite code
                 </label>
                 <input
                   id="invite-code-input"
@@ -241,9 +238,9 @@ export default function SharedPlansView({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label htmlFor="join-name-input" className="block text-xs font-medium text-[#a1a1aa]">
-                  Your first name or nickname
+                  Your name
                 </label>
                 <input
                   id="join-name-input"
@@ -260,7 +257,7 @@ export default function SharedPlansView({
             <button
               type="submit"
               disabled={spaceActionPending}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#f4f4f5] px-5 py-2.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 disabled:opacity-50 whitespace-nowrap"
             >
               <Users className="h-4 w-4" aria-hidden="true" />
               <span>{spaceActionPending ? 'Joining...' : 'Join Space'}</span>
@@ -271,219 +268,203 @@ export default function SharedPlansView({
     );
   }
 
-  // Either in a Cloud Shared Space OR drafting locally when signed out
   const memberNames = spaceMembers.map((m) => m.displayName).filter(Boolean);
   const partnerJoined = spaceMembers.length >= 2;
 
   return (
-    <div className="space-y-6">
-      {/* Header / Partner Banner */}
+    <div className="space-y-5">
+      {/* Header */}
       {isCloudMode && spaceInfo ? (
-        <section className="rounded-2xl p-[1px] bg-gradient-to-r from-amber-400/25 via-rose-400/15 to-teal-400/25">
-          <div className="rounded-[15px] bg-gradient-to-br from-amber-500/[0.05] via-[#111114] to-teal-500/[0.05] p-5 sm:p-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#a1a1aa]">
-                  <span className="font-medium text-amber-200/90">Shared Partner Space</span>
-                  <span className="text-[#71717a]" aria-hidden="true">·</span>
-                  <span>
-                    {memberNames.length > 0 ? memberNames.join(' & ') : 'Just you so far'}
-                  </span>
-                  {!partnerJoined && (
-                    <>
-                      <span className="text-[#71717a]" aria-hidden="true">·</span>
-                      <span className="text-teal-200/90">Ready for your partner</span>
-                    </>
-                  )}
-                </div>
-
-                {editingSpaceName ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      onRenameSpace(spaceNameDraft);
-                      setEditingSpaceName(false);
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      autoFocus
-                      value={spaceNameDraft}
-                      onChange={(e) => setSpaceNameDraft(e.target.value)}
-                      className="rounded-full border border-white/[0.15] bg-[#09090b] px-4 py-1.5 text-base font-semibold text-[#f4f4f5] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="min-h-[36px] rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] whitespace-nowrap shrink-0"
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingSpaceName(false)}
-                      className="min-h-[36px] rounded-full px-3 py-1.5 text-xs text-[#a1a1aa] hover:text-[#f4f4f5]"
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <h1 className="font-display text-xl font-semibold tracking-tight text-[#f4f4f5] sm:text-2xl">
-                      {spaceInfo.name}
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSpaceNameDraft(spaceInfo.name);
-                        setEditingSpaceName(true);
-                      }}
-                      aria-label="Rename shared space"
-                      className="rounded-full p-2 text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-
-                {!partnerJoined && spaceInfo.inviteCode && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="text-xs text-[#a1a1aa]">Invite code:</span>
-                    <code className="font-mono-num rounded-full bg-[#09090b] px-3 py-1 text-xs font-medium tracking-wider text-amber-200">
-                      {spaceInfo.inviteCode}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={handleCopyInvite}
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium text-[#d4d4d8] transition-colors hover:bg-white/[0.12] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
-                    >
-                      {copiedCode ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-300" aria-hidden="true" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRotateInvite(spaceInfo.inviteCode)}
-                      title="Generate a new invite code"
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 text-xs text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
-                    >
-                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      <span>New code</span>
-                    </button>
-                  </div>
-                )}
+        <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
+                <span className="font-medium text-amber-200/90">Shared Space</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-[#a1a1aa]">
+                  {memberNames.length > 0 ? memberNames.join(' & ') : 'Just you'}
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
-                <button
-                  type="button"
-                  onClick={onOpenNewPlan}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-2 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap shrink-0"
+              {editingSpaceName ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    onRenameSpace(spaceNameDraft);
+                    setEditingSpaceName(false);
+                  }}
+                  className="flex items-center gap-2"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add Life Plan</span>
-                </button>
-
-                {confirmLeave ? (
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#09090b] px-3 py-1.5">
-                    <span className="text-xs text-[#a1a1aa]">Leave space?</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onLeaveSpace();
-                        setConfirmLeave(false);
-                      }}
-                      className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-amber-200 hover:bg-white/[0.08]"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmLeave(false)}
-                      className="rounded-full px-2 py-0.5 text-xs text-[#71717a] hover:text-[#f4f4f5]"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={spaceNameDraft}
+                    onChange={(e) => setSpaceNameDraft(e.target.value)}
+                    className="rounded-full border border-white/[0.15] bg-[#09090b] px-3.5 py-1 text-sm font-semibold text-[#f4f4f5] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[34px] rounded-full bg-[#f4f4f5] px-3.5 py-1 text-xs font-semibold text-[#050507]"
+                  >
+                    Save
+                  </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmLeave(true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.11] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
+                    onClick={() => setEditingSpaceName(false)}
+                    className="min-h-[34px] rounded-full px-2.5 py-1 text-xs text-[#a1a1aa] hover:text-[#f4f4f5]"
                   >
-                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Leave</span>
+                    Cancel
                   </button>
-                )}
-              </div>
+                </form>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <h1 className="font-display text-xl font-semibold tracking-tight text-[#f4f4f5]">
+                    {spaceInfo.name}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpaceNameDraft(spaceInfo.name);
+                      setEditingSpaceName(true);
+                    }}
+                    aria-label="Rename shared space"
+                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {!partnerJoined && spaceInfo.inviteCode && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-xs text-[#71717a]">Invite:</span>
+                  <code className="font-mono-num rounded-full bg-[#09090b] px-2.5 py-0.5 text-xs font-medium tracking-wider text-amber-200">
+                    {spaceInfo.inviteCode}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    aria-label="Copy invite code"
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-[#d4d4d8] hover:bg-white/[0.12]"
+                  >
+                    {copiedCode ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRotateInvite(spaceInfo.inviteCode)}
+                    aria-label="Rotate invite code"
+                    title="New invite code"
+                    className="flex min-h-[30px] min-w-[30px] items-center justify-center rounded-full text-[#71717a] hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+              {onRefreshSpace && (
+                <button
+                  type="button"
+                  onClick={onRefreshSpace}
+                  aria-label="Sync partner updates"
+                  title="Sync updates"
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-white/[0.06] text-[#a1a1aa] transition-colors hover:bg-white/[0.12] hover:text-[#f4f4f5]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onOpenNewPlan}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Add Plan</span>
+              </button>
+
+              {confirmLeave ? (
+                <div className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-2.5 py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onLeaveSpace();
+                      setConfirmLeave(false);
+                    }}
+                    className="rounded-full px-2 py-0.5 text-xs font-semibold text-amber-200 hover:bg-white/[0.08]"
+                  >
+                    Leave
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmLeave(false)}
+                    className="rounded-full px-2 py-0.5 text-xs text-[#71717a] hover:text-[#f4f4f5]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmLeave(true)}
+                  aria-label="Leave shared space"
+                  title="Leave space"
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-white/[0.06] text-[#a1a1aa] transition-colors hover:bg-white/[0.12] hover:text-[#f4f4f5]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         </section>
       ) : (
-        <div className="flex flex-col gap-4 border-b border-white/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f4f4f5]">
-              Shared Life Plans
+              Shared Plans
             </h1>
-            <p className="text-sm text-[#a1a1aa]">
-              Draft plans you want to build with your life partner. Sign in with your Anchor account whenever you&apos;re ready to invite them and sync live.
+            <p className="text-xs text-[#71717a]">
+              Local draft · sign in when ready to invite your partner
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onSignIn}
-              className="min-h-[40px] rounded-full bg-white/[0.07] px-4 py-2 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.13] whitespace-nowrap shrink-0"
+              className="min-h-[38px] rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.13] whitespace-nowrap"
             >
-              Sign in to Invite Partner
+              Sign in to Share
             </button>
             <button
               type="button"
               onClick={onOpenNewPlan}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-2 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add Life Plan</span>
+              <span>Add Plan</span>
             </button>
           </div>
         </div>
       )}
 
       {/* Horizon & Status Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap" role="group" aria-label="Filter plans by horizon">
-          {['All', ...LIFE_PLAN_HORIZONS].map((horizon) => {
-            const active = horizonFilter === horizon;
-            return (
-              <button
-                key={horizon}
-                type="button"
-                onClick={() => setHorizonFilter(horizon)}
-                className={`min-h-[38px] rounded-full px-4 py-1.5 text-xs font-medium transition-transform active:scale-[0.96] whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-amber-400/20 text-amber-200'
-                    : 'bg-[#111114] text-[#a1a1aa] hover:bg-[#1a1a20] hover:text-[#f4f4f5]'
-                }`}
-              >
-                {horizon}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="inline-flex items-center gap-1 self-start rounded-full bg-[#111114] p-1" role="group" aria-label="Filter plans by status">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 rounded-full bg-[#111114] p-1" role="group" aria-label="Filter plans by status">
           <button
             type="button"
             onClick={() => setStatusFilter('open')}
-            className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-transform active:scale-[0.97] whitespace-nowrap shrink-0 ${
+            className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               statusFilter === 'open'
                 ? 'bg-white/[0.12] text-[#f4f4f5]'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
@@ -494,7 +475,7 @@ export default function SharedPlansView({
           <button
             type="button"
             onClick={() => setStatusFilter('achieved')}
-            className={`min-h-[36px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-transform active:scale-[0.97] whitespace-nowrap shrink-0 ${
+            className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               statusFilter === 'achieved'
                 ? 'bg-emerald-400/20 text-emerald-200'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
@@ -503,173 +484,205 @@ export default function SharedPlansView({
             Achieved
           </button>
         </div>
+
+        <label htmlFor="horizon-filter-select" className="sr-only">
+          Filter by horizon
+        </label>
+        <select
+          id="horizon-filter-select"
+          value={horizonFilter}
+          onChange={(e) => setHorizonFilter(e.target.value)}
+          className="min-h-[38px] rounded-full border border-white/[0.08] bg-[#111114] px-3.5 py-1.5 text-xs font-medium text-[#d4d4d8] focus:border-white/25 focus:outline-none"
+        >
+          <option value="All">All horizons</option>
+          {LIFE_PLAN_HORIZONS.map((horizon) => (
+            <option key={horizon} value={horizon}>
+              {horizon}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Plans Grid */}
       {filteredPlans.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-8 text-center space-y-3">
           <p className="text-sm font-medium text-[#f4f4f5]">
-            {plans.length === 0
-              ? 'No shared life plans yet'
-              : 'No plans in this horizon right now'}
+            {plans.length === 0 ? 'No shared plans yet' : 'No plans match this filter'}
           </p>
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#a1a1aa]">
-            Start with one intention—a weekend rhythm, a savings goal, or a rest trip—and give it one small next step together.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button
               type="button"
               onClick={onOpenNewPlan}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#050507] hover:bg-amber-200 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] hover:bg-amber-200 whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add First Life Plan</span>
+              <span>Add First Plan</span>
             </button>
             {plans.length === 0 && (
               <button
                 type="button"
                 onClick={() => onLoadStarterPlans(SEED_DATA.sharedPlans)}
-                className="min-h-[40px] rounded-full bg-white/[0.07] px-4 py-2 text-xs font-medium text-[#d4d4d8] hover:bg-white/[0.12] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
+                className="min-h-[38px] rounded-full bg-white/[0.07] px-4 py-1.5 text-xs font-medium text-[#d4d4d8] hover:bg-white/[0.12] hover:text-[#f4f4f5] whitespace-nowrap"
               >
-                Load 2 Starter Ideas
+                Load Starter Ideas
               </button>
             )}
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filteredPlans.map((plan) => (
-            <article
-              key={plan.id}
-              className={`flex flex-col justify-between rounded-2xl border bg-[#111114] p-5 transition-colors hover:bg-[#16161b] ${
-                plan.status === 'achieved' ? 'border-emerald-400/25' : 'border-white/[0.08]'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
-                  <span className="font-medium text-amber-200/90">{plan.area}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[#a1a1aa]">{plan.horizon}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-[#a1a1aa]">{plan.ownerLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    className={
-                      plan.status === 'achieved'
-                        ? 'text-emerald-300'
-                        : plan.status === 'active'
-                          ? 'text-teal-200'
-                          : 'text-[#a1a1aa]'
-                    }
-                  >
-                    {STATUS_LABELS[plan.status] || 'Exploring'}
-                  </span>
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          {filteredPlans.map((plan) => {
+            const hasExtra = Boolean(plan.whyItMatters || plan.partnerNote);
+            const isExpanded = expandedPlanId === plan.id;
+
+            return (
+              <article
+                key={plan.id}
+                className={`rounded-2xl border bg-[#111114] p-4 sm:p-5 transition-colors hover:bg-[#16161b] ${
+                  plan.status === 'achieved' ? 'border-emerald-400/25' : 'border-white/[0.08]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
+                      <span className="font-medium text-amber-200/90">{plan.horizon}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{plan.area}</span>
+                      {plan.ownerLabel && plan.ownerLabel !== 'Together' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{plan.ownerLabel}</span>
+                        </>
+                      )}
+                    </div>
+                    <h2 className="font-display text-base font-semibold leading-snug text-[#f4f4f5]">
+                      {plan.title}
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-0.5 shrink-0 -mr-1.5 -mt-1">
+                    <button
+                      type="button"
+                      onClick={() => onEditPlan(plan)}
+                      aria-label={`Edit "${plan.title}"`}
+                      title="Edit"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+
+                    {confirmDeleteId === plan.id ? (
+                      <div className="flex items-center gap-1 pl-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeletePlan(plan.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="min-h-[32px] rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-[#f4f4f5] hover:bg-white/25 whitespace-nowrap"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-[32px] rounded-full px-2 py-1 text-xs text-[#71717a] hover:text-[#f4f4f5]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(plan.id)}
+                        aria-label={`Delete "${plan.title}"`}
+                        title="Delete"
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <h2 className="font-display text-base font-semibold leading-snug text-[#f4f4f5]">
-                  {plan.title}
-                </h2>
-
-                {plan.whyItMatters && (
-                  <p className="text-sm leading-relaxed text-[#a1a1aa]">
-                    {plan.whyItMatters}
+                {plan.nextStep && (
+                  <p className="mt-2 text-xs leading-relaxed text-[#d4d4d8]">
+                    <span className="text-[#71717a]">Next: </span>
+                    {plan.nextStep}
                   </p>
                 )}
 
-                {plan.nextStep && (
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-[#71717a]">Next step together</p>
-                    <p className="text-xs leading-relaxed text-[#e4e4e7]">
-                      {plan.nextStep}
-                    </p>
+                {isExpanded && hasExtra && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-white/[0.06] pt-2.5">
+                    {plan.whyItMatters && (
+                      <p className="text-xs leading-relaxed text-[#a1a1aa]">
+                        {plan.whyItMatters}
+                      </p>
+                    )}
+                    {plan.partnerNote && (
+                      <p className="text-xs italic leading-relaxed text-[#71717a]">
+                        Note: {plan.partnerNote}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                {plan.partnerNote && (
-                  <p className="text-xs italic leading-relaxed text-[#71717a]">
-                    Note: {plan.partnerNote}
-                  </p>
-                )}
-              </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    {plan.status !== 'achieved' ? (
+                      <button
+                        type="button"
+                        onClick={() => onChangePlanStatus(plan, 'achieved')}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-[#d4d4d8] transition-colors hover:bg-emerald-400/15 hover:text-emerald-200 whitespace-nowrap"
+                      >
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        <span>Done</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onCelebrateWin(plan)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/25 whitespace-nowrap"
+                      >
+                        <span>Log as Win</span>
+                      </button>
+                    )}
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {plan.status !== 'achieved' ? (
-                    <button
-                      type="button"
-                      onClick={() => onChangePlanStatus(plan, 'achieved')}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-[#d4d4d8] transition-colors hover:bg-emerald-400/15 hover:text-emerald-200 whitespace-nowrap shrink-0"
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Mark Achieved</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onCelebrateWin(plan)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/25 whitespace-nowrap shrink-0"
-                    >
-                      <span>Celebrate in Wins</span>
-                    </button>
-                  )}
+                    {plan.status !== 'achieved' && (
+                      <button
+                        type="button"
+                        onClick={() => onSendStepToTasks(plan)}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap"
+                      >
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        <span>To Tasks</span>
+                      </button>
+                    )}
+                  </div>
 
-                  {plan.status !== 'achieved' && (
+                  {hasExtra && (
                     <button
                       type="button"
-                      onClick={() => onSendStepToTasks(plan)}
-                      title="Add this plan's next step to your personal All Tasks queue"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
+                      onClick={() => setExpandedPlanId(isExpanded ? null : plan.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#71717a] transition-colors hover:text-[#f4f4f5]"
                     >
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Add to My Tasks</span>
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                          <span>Less</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                          <span>Details</span>
+                        </>
+                      )}
                     </button>
                   )}
                 </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onEditPlan(plan)}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit</span>
-                  </button>
-
-                  {confirmDeleteId === plan.id ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onDeletePlan(plan.id);
-                          setConfirmDeleteId(null);
-                        }}
-                        className="min-h-[34px] rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-[#f4f4f5] hover:bg-white/20 whitespace-nowrap shrink-0"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[34px] rounded-full px-2.5 py-1 text-xs text-[#71717a] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(plan.id)}
-                      aria-label={`Delete "${plan.title}"`}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

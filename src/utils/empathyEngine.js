@@ -1,38 +1,93 @@
 /**
  * Empathetic Approach Engine (src/utils/empathyEngine.js)
  *
- * Pure JavaScript function structured with an explicit input/output contract so
- * it can be swapped cleanly for an async Gemini API call later.
- *
- * Contract:
- *   Input:  { energy: number (1..5), mood: string, blocker: string, wins: Array, tasks?: Array }
- *   Output: { validation: string, winReminder: string, nextApproach: string }
+ * Pure JavaScript function generating grounded, context-aware pacing guidance
+ * from energy (1..5), mood, typed blocker keywords, time of day, past wins, and open tasks.
  */
 
-function pickRelevantWin(wins, energy, mood) {
+const BLOCKER_THEMES = [
+  {
+    key: 'sleep',
+    re: /\b(sleep|tired|exhaust|fatigue|insomnia|nap|drained|burnout)\b/i,
+    validation: 'Running low on sleep changes how heavy every small decision feels—your brain is asking for pacing, not pressure.',
+    advice: 'Lower the bar to one light win or take a deliberate 20-minute rest first.',
+  },
+  {
+    key: 'overload',
+    re: /\b(tabs|too many|everything|overload|overwhelm|swamp|pile|backlog|busy|chaos)\b/i,
+    validation: 'When ten loops compete at once, mental friction spikes before you even begin.',
+    advice: 'Close or hide everything else for 15 minutes and give only one item a fair shot.',
+  },
+  {
+    key: 'clarity',
+    re: /\b(unclear|vague|don'?t know|unsure|confused|where to start|blank|stuck)\b/i,
+    validation: 'Hesitation almost always comes from an oversized or vague first step—not lack of ability.',
+    advice: 'Shrink the next move to a messy 2-minute draft or outline just to break inertia.',
+  },
+  {
+    key: 'anxiety',
+    re: /\b(anxious|anxiety|stress|worried|nervous|tense|dread|scared|perfection)\b/i,
+    validation: 'Tension makes starting feel high-stakes, even when a rough draft is all today needs.',
+    advice: 'Aim for an intentionally imperfect first 5 minutes—you only need movement, not polish.',
+  },
+  {
+    key: 'comms',
+    re: /\b(email|reply|message|client|meeting|call|slack|text)\b/i,
+    validation: 'Unanswered messages quietly drain background attention until they are out of your head.',
+    advice: 'Send one short, honest reply first so you reclaim that headspace right away.',
+  },
+];
+
+function detectBlockerTheme(blocker) {
+  if (!blocker || typeof blocker !== 'string') return null;
+  const trimmed = blocker.trim();
+  if (!trimmed) return null;
+  return BLOCKER_THEMES.find((theme) => theme.re.test(trimmed)) || null;
+}
+
+function getTimePhase() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 17) return 'afternoon';
+  return 'evening';
+}
+
+function pickRelevantWin(wins, energy, mood, offsetSeed = 0) {
   if (!Array.isArray(wins) || wins.length === 0) {
     return null;
   }
 
-  const pinned = wins.find((w) => w.pinned);
-
   if (energy <= 2 || mood === 'Overwhelmed' || mood === 'Tired' || mood === 'Stuck') {
-    const resilienceWin = wins.find((w) => w.category === 'Resilience' || w.category === 'Personal');
-    if (resilienceWin) return resilienceWin;
-    const withHardContext = wins.find((w) => w.hardContext && w.hardContext.trim().length > 0);
-    if (withHardContext) return withHardContext;
+    const resilienceWins = wins.filter(
+      (w) => w.category === 'Resilience' || w.category === 'Personal' || (w.hardContext && w.hardContext.trim())
+    );
+    if (resilienceWins.length > 0) {
+      return resilienceWins[offsetSeed % resilienceWins.length];
+    }
   }
 
-  if (pinned) return pinned;
+  const pinned = wins.find((w) => w.pinned);
+  if (pinned && offsetSeed % 2 === 0) return pinned;
 
   const sorted = [...wins].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  return sorted[0];
+  return sorted[offsetSeed % sorted.length];
 }
 
-function pickMatchedTask(tasks, energy) {
+function pickMatchedTask(tasks, energy, blocker = '') {
   if (!Array.isArray(tasks)) return null;
   const todoTasks = tasks.filter((t) => t.status === 'todo');
   if (todoTasks.length === 0) return null;
+
+  // Prefer keyword match with blocker if user described something specific
+  const cleanBlocker = typeof blocker === 'string' ? blocker.trim().toLowerCase() : '';
+  if (cleanBlocker.length >= 3) {
+    const words = cleanBlocker.split(/\s+/).filter((w) => w.length >= 4);
+    const keywordMatch = todoTasks.find((t) => {
+      const hay = `${t.title} ${t.category} ${t.smallestStep || ''}`.toLowerCase();
+      return words.some((word) => hay.includes(word));
+    });
+    if (keywordMatch) return keywordMatch;
+  }
 
   if (energy <= 2) {
     return todoTasks.find((t) => t.energyNeeded === 'Low') || null;
@@ -51,42 +106,57 @@ function pickMatchedTask(tasks, energy) {
   );
 }
 
-function buildValidation(energy, mood, blocker) {
+function buildValidation(energy, mood, blocker, theme, phase) {
   const trimmedBlocker = typeof blocker === 'string' ? blocker.trim() : '';
 
-  let base = '';
-  if (energy === 1) {
-    base =
-      'Running on an empty tank is a real physical limit, not a character flaw. Today does not need heroics—protecting your baseline is responsible planning.';
-  } else if (energy === 2) {
-    base =
-      'Low energy makes even ordinary tasks feel heavier than usual. Acknowledging that honestly is much wiser than trying to force full-speed output.';
-  } else if (energy === 3) {
-    base =
-      'Steady energy is quiet and underrated—you do not need a huge burst of inspiration to make honest, calm progress.';
-  } else if (energy === 4) {
-    base =
-      'You have clear focus right now, which is a gift worth aiming carefully so you do not scatter it across low-value noise.';
-  } else {
-    base =
-      'High flow feels great, and it is easiest to sustain when you pick one meaningful target instead of trying to clear everything at once.';
-  }
+  const energyOpeners = {
+    1: [
+      'Running on an empty tank is a physical limit, not a failure. Protecting your baseline today is smart planning.',
+      'Depleted days ask for gentleness, not grit. Doing almost nothing—on purpose—is a valid choice.',
+    ],
+    2: [
+      'Low energy makes ordinary tasks feel twice as steep. Honoring that honestly keeps you from burning tomorrow out too.',
+      'You do not have to force peak speed on a low-battery day; steady small steps count plenty.',
+    ],
+    3: [
+      'Steady energy is underrated—calm consistency beats bursts of urgency every time.',
+      'You have enough room for one or two honest blocks without rushing.',
+    ],
+    4: [
+      'Clear focus is a real asset right now—aim it at one meaningful lane before noise pulls it away.',
+      'You have strong clarity; protecting it on one priority will feel great later.',
+    ],
+    5: [
+      'High flow feels effortless when channeled into one worthwhile target instead of ten tiny errands.',
+      'Strong momentum is here—pick the one thing that moves the needle and enjoy the clean runway.',
+    ],
+  };
+
+  const options = energyOpeners[energy] || energyOpeners[3];
+  const base = options[new Date().getMinutes() % options.length];
 
   let moodLine = '';
   if (mood === 'Overwhelmed') {
-    moodLine = ' When too many demands compete at once, feeling overloaded is a completely rational signal to shrink the scope.';
+    moodLine = ' Shrinking scope right now is a wise response to overload.';
   } else if (mood === 'Stuck') {
-    moodLine = ' Feeling stuck usually means the next step is still too vague or too large—not that you are incapable.';
+    moodLine = ' Feeling stuck usually just means the next move is still too big.';
   } else if (mood === 'Tired') {
-    moodLine = ' Fatigue narrows bandwidth, so gentleness with pace matters more than pushing harder.';
+    moodLine =
+      phase === 'evening'
+        ? ' This late in the day, fatigue means it is almost time to close out gently.'
+        : ' Fatigue narrows attention, so kindness with pace matters most.';
   } else if (mood === 'Calm') {
-    moodLine = ' That steadiness gives you room to choose deliberately rather than reacting.';
+    moodLine = ' That steadiness lets you choose deliberately rather than reacting.';
   } else if (mood === 'Motivated') {
-    moodLine = ' Channeling that willingness into one defined lane will keep it feeling good by evening.';
+    moodLine = ' Channeling that spark into one defined block keeps it sustainable.';
+  }
+
+  if (theme) {
+    return `${theme.validation}${moodLine}`;
   }
 
   const blockerLine = trimmedBlocker
-    ? ` Carrying "${trimmedBlocker}" in the background takes real mental bandwidth.`
+    ? ` Carrying "${trimmedBlocker}" in the background takes real headspace.`
     : '';
 
   return `${base}${moodLine}${blockerLine}`;
@@ -94,7 +164,7 @@ function buildValidation(energy, mood, blocker) {
 
 function buildWinReminder(selectedWin, energy) {
   if (!selectedWin) {
-    return 'You have not logged a win in your ledger yet—and showing up to check in honestly with yourself counts as your first grounded anchor today.';
+    return 'Showing up to check in honestly with yourself counts as your first grounded anchor today.';
   }
 
   const contextPart =
@@ -103,65 +173,71 @@ function buildWinReminder(selectedWin, energy) {
       : '.';
 
   if (energy <= 2) {
-    return `Remember "${selectedWin.title}" (${selectedWin.date})${contextPart} You have navigated heavy days before without needing to feel 100%.`;
+    return `Remember "${selectedWin.title}" (${selectedWin.date})${contextPart} You have handled heavy days without needing to feel 100%.`;
   }
 
-  return `You already have real proof in your corner: "${selectedWin.title}" (${selectedWin.date})${contextPart}`;
+  return `Proof in your corner: "${selectedWin.title}" (${selectedWin.date})${contextPart}`;
 }
 
-function buildNextApproach(energy, mood, matchedTask) {
+function buildNextApproach(energy, mood, matchedTask, theme, phase) {
   if (energy <= 2) {
     if (matchedTask && matchedTask.smallestStep) {
-      return `Pick just one light move—or choose deliberate rest without guilt. If you have 5 quiet minutes, try only the smallest step of "${matchedTask.title}": ${matchedTask.smallestStep} Then stop and reassess.`;
+      return `Do just 5 quiet minutes on the smallest step of "${matchedTask.title}": ${matchedTask.smallestStep} Then pause guilt-free.`;
     }
     if (matchedTask) {
-      return `Keep the bar gentle: either take 15 minutes of real, screen-free rest first, or touch only "${matchedTask.title}" lightly and call that enough.`;
+      return `Keep the bar light: touch "${matchedTask.title}" for 5 minutes—or choose deliberate rest first.`;
     }
-    return 'Give yourself permission for deliberate rest today: drink a glass of water, step away from open loops for 20 minutes, and let recovery be the main win.';
+    return phase === 'evening'
+      ? 'Close out tonight early: step away from screens, drink water, and count rest as progress.'
+      : 'Take 15 minutes of screen-free rest before asking anything else of yourself.';
+  }
+
+  if (theme && matchedTask) {
+    const step = matchedTask.smallestStep ? ` (${matchedTask.smallestStep})` : '';
+    return `${theme.advice} Start with "${matchedTask.title}"${step}.`;
   }
 
   if (mood === 'Stuck' || mood === 'Overwhelmed') {
     if (matchedTask) {
-      const step =
-        matchedTask.smallestStep && matchedTask.smallestStep.trim()
-          ? matchedTask.smallestStep.trim()
-          : `Spend 2 minutes opening "${matchedTask.title}" and writing the first rough line.`;
-      return `Use the 2-minute rule on just ONE item—"${matchedTask.title}". Ignore the rest of the queue for now and do only this tiny step: ${step}`;
+      const step = matchedTask.smallestStep?.trim()
+        ? matchedTask.smallestStep.trim()
+        : `Open "${matchedTask.title}" and write the first messy line.`;
+      return `Pick just ONE item—"${matchedTask.title}"—and try a 5-minute start: ${step}`;
     }
-    return 'Clear the noise down to one single 2-minute move: write down the smallest concrete action on paper, set a 5-minute timer, and stop when it rings if you want to.';
+    return 'Pick one single 2-minute action on paper, set a short timer, and stop when it rings if you want.';
   }
 
   if (energy === 3) {
     if (matchedTask) {
-      const step =
-        matchedTask.smallestStep && matchedTask.smallestStep.trim()
-          ? ` Start with: ${matchedTask.smallestStep.trim()}`
-          : '';
-      return `Choose "${matchedTask.title}" as your main steady lane for one 20-minute block.${step} Leave the rest waiting calmly.`;
+      const step = matchedTask.smallestStep?.trim()
+        ? ` Start with: ${matchedTask.smallestStep.trim()}`
+        : '';
+      return `Run a calm 15-minute block on "${matchedTask.title}".${step} Let everything else wait.`;
     }
-    return 'Pick one Low or Medium task from your list, work on it for one calm 20-minute block, and wrap up before energy dips.';
+    return 'Choose one steady task for a single 15-minute block and wrap up calmly.';
   }
 
   // Energy 4 or 5
   if (matchedTask) {
-    const step =
-      matchedTask.smallestStep && matchedTask.smallestStep.trim()
-        ? ` Kick off with its opening step: ${matchedTask.smallestStep.trim()}`
-        : '';
-    return `Aim your clarity at "${matchedTask.title}" for a dedicated 35–45 minute focus window.${step} Set a clear stopping point so you finish with energy left over.`;
+    const step = matchedTask.smallestStep?.trim()
+      ? ` Kick off with: ${matchedTask.smallestStep.trim()}`
+      : '';
+    return `Give "${matchedTask.title}" one focused 25-minute block.${step}`;
   }
 
-  return 'Protect a clean 40-minute block for your most meaningful open commitment, silence notifications, and note what you finish in the Wins Ledger afterward.';
+  return 'Protect a clean 25-minute window on your top priority, then log it in your Wins Ledger.';
 }
 
 export function generateEmpatheticApproach({ energy, mood = '', blocker = '', wins = [], tasks = [] }) {
   const safeEnergy = Math.min(5, Math.max(1, Number(energy) || 3));
-  const selectedWin = pickRelevantWin(wins, safeEnergy, mood);
-  const matchedTask = pickMatchedTask(tasks, safeEnergy);
+  const phase = getTimePhase();
+  const theme = detectBlockerTheme(blocker);
+  const selectedWin = pickRelevantWin(wins, safeEnergy, mood, new Date().getMinutes());
+  const matchedTask = pickMatchedTask(tasks, safeEnergy, blocker);
 
   return {
-    validation: buildValidation(safeEnergy, mood, blocker),
+    validation: buildValidation(safeEnergy, mood, blocker, theme, phase),
     winReminder: buildWinReminder(selectedWin, safeEnergy),
-    nextApproach: buildNextApproach(safeEnergy, mood, matchedTask),
+    nextApproach: buildNextApproach(safeEnergy, mood, matchedTask, theme, phase),
   };
 }
