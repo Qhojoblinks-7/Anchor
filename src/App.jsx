@@ -118,6 +118,10 @@ export default function App() {
 
   // Auth listener
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return undefined;
+    }
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
@@ -304,6 +308,13 @@ export default function App() {
   }, []);
 
   const handleSignIn = async () => {
+    if (!auth || !googleProvider) {
+      showToast(
+        { message: 'Add VITE_FIREBASE_* keys in Vercel to enable Google Sign-In.' },
+        4500
+      );
+      return;
+    }
     try {
       await signInWithPopup(auth, googleProvider);
       showToast({ message: 'Signed in. Syncing with Anchor Cloud.' }, 3500);
@@ -314,6 +325,7 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       showToast({ message: 'Signed out. Switched to local browser storage.' }, 3500);
