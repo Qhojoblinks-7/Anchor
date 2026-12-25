@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
+import { handleAnchorApiRequest } from './api/_lib/anchorRoutes.js';
 import {
   getVapidConfig,
   handleCronPush,
@@ -25,7 +26,7 @@ async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '512kb' }));
 
   app.get('/api/push/public-key', (req: Request, res: Response) => {
     void handlePublicKey(req, res);
@@ -45,6 +46,17 @@ async function startServer() {
 
   app.all('/api/cron/push', (req: Request, res: Response) => {
     void handleCronPush(req, res);
+  });
+
+  app.use(async (req: Request, res: Response, next) => {
+    if (!req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    const handled = await handleAnchorApiRequest(req, res);
+    if (!handled) {
+      next();
+    }
   });
 
   app.use('/api/*', (_req: Request, res: Response) => {

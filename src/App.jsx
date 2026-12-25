@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  getRedirectResult,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-} from 'firebase/auth';
 import Navbar from './components/Navbar.jsx';
 import TodayView from './components/TodayView.jsx';
 import WinsLedgerView from './components/WinsLedgerView.jsx';
 import AllTasksView from './components/AllTasksView.jsx';
 import SharedPlansView from './components/SharedPlansView.jsx';
+import AuthModal from './components/AuthModal.jsx';
 import WinModal from './components/WinModal.jsx';
 import LifePlanModal from './components/LifePlanModal.jsx';
 import EveningWrapUpModal from './components/EveningWrapUpModal.jsx';
@@ -20,7 +14,6 @@ import RemindersSheet from './components/RemindersSheet.jsx';
 import Toast from './components/Toast.jsx';
 import OfflineIndicator from './components/OfflineIndicator.jsx';
 import { useDailyReminders } from './hooks/useDailyReminders.js';
-import { auth, googleProvider } from './firebase.js';
 import { SEED_DATA, createId, getTodayDateString } from './data/seedData.js';
 import {
   loadAppState,
@@ -29,32 +22,29 @@ import {
   validateAndNormalizeState,
 } from './utils/storage.js';
 import {
-  createCheckInInFirestore,
-  createTaskInFirestore,
-  createWinInFirestore,
-  deleteTaskInFirestore,
-  deleteWinInFirestore,
-  ensureUserWorkspaceSeeded,
-  replaceWorkspaceInFirestore,
-  subscribeToUserWorkspace,
-  toggleWinPinInFirestore,
-  updateTaskDetailsInFirestore,
-  updateTaskStatusInFirestore,
-  updateTaskStepInFirestore,
-  updateWinInFirestore,
-} from './utils/firestoreSync.js';
-import {
-  createLifePlanInFirestore,
-  createSharedSpace,
-  deleteLifePlanInFirestore,
-  joinSharedSpaceByCode,
-  leaveSharedSpace,
-  renameSharedSpace,
-  rotateSpaceInviteCode,
-  subscribeToSharedSpace,
-  updateLifePlanInFirestore,
-  updateLifePlanStatusInFirestore,
-} from './utils/sharedSpaceSync.js';
+  clearSessionToken,
+  createCheckInApi,
+  createLifePlanApi,
+  createSharedSpaceApi,
+  createTaskApi,
+  createWinApi,
+  deleteLifePlanApi,
+  deleteTaskApi,
+  deleteWinApi,
+  fetchCurrentSpaceApi,
+  fetchWorkspace,
+  joinSharedSpaceApi,
+  leaveSharedSpaceApi,
+  loginAccount,
+  logoutAccount,
+  registerAccount,
+  replaceWorkspaceApi,
+  toggleWinPinApi,
+  updateLifePlanApi,
+  updateSharedSpaceApi,
+  updateTaskApi,
+  updateWinApi,
+} from './utils/apiClient.js';
 import { generateEmpatheticApproach } from './utils/empathyEngine.js';
 
 function mapTaskCategoryToWinCategory(taskCategory) {
@@ -66,10 +56,9 @@ function mapTaskCategoryToWinCategory(taskCategory) {
 export default function App() {
   const [localAppState, setLocalAppState] = useState(() => loadAppState());
   const [cloudState, setCloudState] = useState({ wins: [], tasks: [], checkIns: [] });
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady] = useState(true);
   const [user, setUser] = useState(null);
   const [cloudLoading, setCloudLoading] = useState(false);
-  const [syncError, setSyncError] = useState(null);
 
   // Shared partner space state
   const [activeSpaceId, setActiveSpaceId] = useState('');
@@ -85,6 +74,7 @@ export default function App() {
   });
 
   // Modals & Sheets
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [winModalOpen, setWinModalOpen] = useState(false);
   const [winModalDraft, setWinModalDraft] = useState(null);
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -122,152 +112,61 @@ export default function App() {
     setToast(null);
   }, []);
 
-  // Auth listener
-  useEffect(() => {
-    if (!auth) {
-      setAuthReady(true);
-      return undefined;
-    }
-    getRedirectResult(auth).catch((error) => {
-      if (error?.code === 'auth/unauthorized-domain') {
-        showToast(
-          {
-            message: `Add "${window.location.hostname}" to Firebase Auth Authorized domains.`,
-          },
-          6500
-        );
-      } else if (error?.code) {
-        showToast({ message: `Sign-in failed (${error.code}).` }, 5000);
+  const resetCloudSessionState = useCallback(() => {
+    clearSessionToken();
+    setUser(null);
+    setCloudState({ wins: [], tasks: [], checkIns: [] });
+    setCloudLoading(false);
+    setActiveSpaceId('');
+    setSpaceInfo(null);
+    setSpaceMembers([]);
+    setSpacePlans([]);
+    setSpaceLoading(false);
+  }, []);
+
+  const applySpaceSnapshot = useCallback((spaceData) => {
+    setActiveSpaceId(spaceData?.spaceId || '');
+    setSpaceInfo(spaceData?.space || null);
+    setSpaceMembers(Array.isArray(spaceData?.members) ? spaceData.members : []);
+    setSpacePlans(Array.isArray(spaceData?.plans) ? spaceData.plans : []);
+  }, []);
+
+  const handleApiError = useCallback(
+    (err, fallbackMessage = 'Unable to reach Anchor backend right now.') => {
+      if (err?.status === 401) {
+        resetCloudSessionState();
+        showToast({ message: 'Session expired. Please sign in again.' }, 4500);
+        return;
       }
-    });
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthReady(true);
-      if (!firebaseUser) {
-        setCloudState({ wins: [], tasks: [], checkIns: [] });
-        setCloudLoading(false);
-        setActiveSpaceId('');
-        setSpaceInfo(null);
-        setSpaceMembers([]);
-        setSpacePlans([]);
-        setSpaceLoading(false);
-        setSyncError(null);
-      }
-    });
-    return unsubscribe;
-  }, [showToast]);
+      showToast({ message: err?.message || fallbackMessage }, 4500);
+    },
+    [resetCloudSessionState, showToast]
+  );
 
-  // Personal Firestore workspace sync when signed in
-  const uid = user?.uid || null;
-  useEffect(() => {
-    if (!authReady || !uid) return undefined;
-
-    let cancelled = false;
-    let unsubscribeWorkspace = null;
-
+  const loadAuthenticatedData = useCallback(async () => {
     setCloudLoading(true);
-    setSyncError(null);
-
-    ensureUserWorkspaceSeeded(uid)
-      .then(() => {
-        if (cancelled) return;
-        let winsLoaded = false;
-        let tasksLoaded = false;
-        let checkInsLoaded = false;
-
-        const markReadyIfAllLoaded = () => {
-          if (winsLoaded && tasksLoaded && checkInsLoaded) {
-            setCloudLoading(false);
-          }
-        };
-
-        unsubscribeWorkspace = subscribeToUserWorkspace(uid, {
-          onWins: (wins) => {
-            winsLoaded = true;
-            setCloudState((prev) => ({ ...prev, wins }));
-            markReadyIfAllLoaded();
-          },
-          onTasks: (tasks) => {
-            tasksLoaded = true;
-            setCloudState((prev) => ({ ...prev, tasks }));
-            markReadyIfAllLoaded();
-          },
-          onCheckIns: (checkIns) => {
-            checkInsLoaded = true;
-            setCloudState((prev) => ({ ...prev, checkIns }));
-            markReadyIfAllLoaded();
-          },
-          onSpaceId: (nextSpaceId) => {
-            setActiveSpaceId(nextSpaceId || '');
-          },
-          onError: (err) => {
-            setCloudLoading(false);
-            setSyncError(err?.message || 'Unable to sync with Firestore.');
-          },
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setCloudLoading(false);
-        setSyncError(err?.message || 'Unable to initialize cloud workspace.');
-      });
-
-    return () => {
-      cancelled = true;
-      if (unsubscribeWorkspace) unsubscribeWorkspace();
-    };
-  }, [authReady, uid]);
-
-  // Partner shared space sync when activeSpaceId is set
-  useEffect(() => {
-    if (!authReady || !uid || !activeSpaceId) {
-      setSpaceInfo(null);
-      setSpaceMembers([]);
-      setSpacePlans([]);
-      setSpaceLoading(false);
-      return undefined;
-    }
-
     setSpaceLoading(true);
-    let spaceLoaded = false;
-    let membersLoaded = false;
-    let plansLoaded = false;
-
-    const checkSpaceLoaded = () => {
-      if (spaceLoaded && membersLoaded && plansLoaded) {
-        setSpaceLoading(false);
+    try {
+      const [workspace, spaceData] = await Promise.all([
+        fetchWorkspace(),
+        fetchCurrentSpaceApi(),
+      ]);
+      setCloudState({
+        wins: Array.isArray(workspace?.wins) ? workspace.wins : [],
+        tasks: Array.isArray(workspace?.tasks) ? workspace.tasks : [],
+        checkIns: Array.isArray(workspace?.checkIns) ? workspace.checkIns : [],
+      });
+      if (typeof workspace?.checkIns?.[0]?.energy === 'number') {
+        setSelectedEnergy(workspace.checkIns[0].energy);
       }
-    };
+      applySpaceSnapshot(spaceData);
+    } finally {
+      setCloudLoading(false);
+      setSpaceLoading(false);
+    }
+  }, [applySpaceSnapshot]);
 
-    const unsubscribe = subscribeToSharedSpace(activeSpaceId, {
-      onSpace: (info) => {
-        spaceLoaded = true;
-        setSpaceInfo(info);
-        checkSpaceLoaded();
-      },
-      onMembers: (members) => {
-        membersLoaded = true;
-        setSpaceMembers(members);
-        checkSpaceLoaded();
-      },
-      onPlans: (plans) => {
-        plansLoaded = true;
-        setSpacePlans(plans);
-        checkSpaceLoaded();
-      },
-      onError: (err) => {
-        setSpaceLoading(false);
-        setSyncError(err?.message || 'Unable to sync shared space.');
-      },
-    });
-
-    return unsubscribe;
-  }, [authReady, uid, activeSpaceId]);
-
-  if (syncError) {
-    throw new Error(syncError);
-  }
-
+  const uid = user?.uid || null;
   const isCloudMode = Boolean(authReady && uid);
   const appState = isCloudMode ? cloudState : localAppState;
   const activeSharedPlans = isCloudMode ? spacePlans : localAppState.sharedPlans || [];
@@ -325,93 +224,40 @@ export default function App() {
     }
   }, []);
 
-  const handleSignIn = async () => {
-    if (!auth || !googleProvider) {
-      showToast(
-        { message: 'Add FIREBASE_* keys in Vercel to enable Google Sign-In.' },
-        4500
-      );
-      return;
-    }
+  const handleSignIn = () => {
+    setAuthModalOpen(true);
+  };
+
+  const handleLogin = async ({ email, password }) => {
+    const data = await loginAccount({ email, password });
+    setUser(data.user);
     try {
-      await signInWithPopup(auth, googleProvider);
-      showToast({ message: 'Signed in. Syncing with Anchor Cloud.' }, 3500);
-    } catch (error) {
-      const code = error?.code || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      await loadAuthenticatedData();
+      showToast({ message: 'Signed in. Synced with Anchor Backend.' }, 3500);
+    } catch (err) {
+      handleApiError(err, 'Signed in, but could not load your workspace.');
+    }
+  };
 
-      if (code === 'auth/unauthorized-domain') {
-        showToast(
-          {
-            message: `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
-          },
-          7000
-        );
-        return;
-      }
-
-      if (code === 'auth/invalid-api-key' || code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
-        showToast(
-          { message: 'Invalid Firebase API key. Check FIREBASE_API_KEY in Vercel (no quotes or spaces).' },
-          6000
-        );
-        return;
-      }
-
-      if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
-        showToast(
-          { message: 'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method.' },
-          6000
-        );
-        return;
-      }
-
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        const isTopLevel = (() => {
-          try {
-            return window.self === window.top;
-          } catch {
-            return false;
-          }
-        })();
-        if (isTopLevel) {
-          try {
-            await signInWithRedirect(auth, googleProvider);
-            return;
-          } catch {
-            // Fall through to message below
-          }
-        }
-        showToast(
-          { message: 'Popup was blocked by your browser. Allow popups for this site and try again.' },
-          5500
-        );
-        return;
-      }
-
-      if (code === 'auth/network-request-failed') {
-        showToast({ message: 'Network error during sign-in. Check your connection and try again.' }, 5000);
-        return;
-      }
-
-      showToast(
-        {
-          message: code
-            ? `Google Sign-In failed (${code}).`
-            : 'Sign-in was cancelled or blocked by popup settings.',
-        },
-        5500
-      );
+  const handleRegister = async ({ displayName, email, password }) => {
+    const data = await registerAccount({ displayName, email, password });
+    setUser(data.user);
+    try {
+      await loadAuthenticatedData();
+      showToast({ message: 'Account created. Your workspace is ready.' }, 3500);
+    } catch (err) {
+      handleApiError(err, 'Account created, but could not load your workspace.');
     }
   };
 
   const handleSignOut = async () => {
-    if (!auth) return;
     try {
-      await signOut(auth);
-      showToast({ message: 'Signed out. Switched to local browser storage.' }, 3500);
+      await logoutAccount();
     } catch {
-      showToast({ message: 'Could not sign out right now.' }, 3500);
+      // Clear local session state even if network call fails
+    } finally {
+      resetCloudSessionState();
+      showToast({ message: 'Signed out. Switched to local browser storage.' }, 3500);
     }
   };
 
@@ -435,7 +281,17 @@ export default function App() {
     };
 
     if (isCloudMode) {
-      createCheckInInFirestore(uid, newCheckIn).catch((err) => setSyncError(err.message));
+      setCloudState((prev) => ({
+        ...prev,
+        checkIns: [newCheckIn, ...prev.checkIns].slice(0, 30),
+      }));
+      createCheckInApi(newCheckIn)
+        .then((res) => {
+          if (Array.isArray(res?.checkIns)) {
+            setCloudState((prev) => ({ ...prev, checkIns: res.checkIns }));
+          }
+        })
+        .catch((err) => handleApiError(err, 'Could not save check-in.'));
     } else {
       setLocalAppState((prev) => ({
         ...prev,
@@ -450,17 +306,20 @@ export default function App() {
   const handleSaveWin = (winPayload) => {
     if (isCloudMode) {
       const op = winPayload.id
-        ? updateWinInFirestore(uid, winPayload.id, winPayload, appState.wins)
-        : createWinInFirestore(uid, { ...winPayload, id: createId('win') }, appState.wins);
+        ? updateWinApi(winPayload.id, winPayload)
+        : createWinApi(winPayload);
 
       op
-        .then(() => {
+        .then((res) => {
+          if (Array.isArray(res?.wins)) {
+            setCloudState((prev) => ({ ...prev, wins: res.wins }));
+          }
           showToast(
-            { message: winPayload.id ? 'Win updated.' : 'Win saved to cloud ledger.' },
+            { message: winPayload.id ? 'Win updated.' : 'Win saved to your account.' },
             3500
           );
         })
-        .catch((err) => setSyncError(err.message));
+        .catch((err) => handleApiError(err, 'Could not save win.'));
       return;
     }
 
@@ -489,7 +348,13 @@ export default function App() {
 
   const handleTogglePinWin = (winId) => {
     if (isCloudMode) {
-      toggleWinPinInFirestore(uid, winId, appState.wins).catch((err) => setSyncError(err.message));
+      toggleWinPinApi(winId)
+        .then((res) => {
+          if (Array.isArray(res?.wins)) {
+            setCloudState((prev) => ({ ...prev, wins: res.wins }));
+          }
+        })
+        .catch((err) => handleApiError(err, 'Could not update pinned win.'));
       return;
     }
 
@@ -508,9 +373,14 @@ export default function App() {
 
   const handleDeleteWin = (winId) => {
     if (isCloudMode) {
-      deleteWinInFirestore(uid, winId)
-        .then(() => showToast({ message: 'Win removed from ledger.' }, 3000))
-        .catch((err) => setSyncError(err.message));
+      deleteWinApi(winId)
+        .then((res) => {
+          if (Array.isArray(res?.wins)) {
+            setCloudState((prev) => ({ ...prev, wins: res.wins }));
+          }
+          showToast({ message: 'Win removed from ledger.' }, 3000);
+        })
+        .catch((err) => handleApiError(err, 'Could not delete win.'));
       return;
     }
 
@@ -532,14 +402,20 @@ export default function App() {
   };
 
   const handleSaveWrapUp = (wrapUpWin) => {
+    if (isCloudMode) {
+      createWinApi(wrapUpWin)
+        .then((res) => {
+          if (Array.isArray(res?.wins)) {
+            setCloudState((prev) => ({ ...prev, wins: res.wins }));
+          }
+        })
+        .catch((err) => handleApiError(err, 'Could not save evening wrap-up.'));
+      return;
+    }
     const newWin = {
       ...wrapUpWin,
       id: createId('win'),
     };
-    if (isCloudMode) {
-      createWinInFirestore(uid, newWin, appState.wins).catch((err) => setSyncError(err.message));
-      return;
-    }
     setLocalAppState((prev) => ({
       ...prev,
       wins: [newWin, ...prev.wins],
@@ -560,9 +436,14 @@ export default function App() {
     };
 
     if (isCloudMode) {
-      createTaskInFirestore(uid, newTask)
-        .then(() => showToast({ message: 'Task saved.' }, 2800))
-        .catch((err) => setSyncError(err.message));
+      createTaskApi(newTask)
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+          showToast({ message: 'Task saved.' }, 2800);
+        })
+        .catch((err) => handleApiError(err, 'Could not save task.'));
       return;
     }
 
@@ -575,7 +456,13 @@ export default function App() {
 
   const handleUpdateTask = (taskId, updates) => {
     if (isCloudMode) {
-      updateTaskDetailsInFirestore(uid, taskId, updates).catch((err) => setSyncError(err.message));
+      updateTaskApi(taskId, updates)
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+        })
+        .catch((err) => handleApiError(err, 'Could not update task.'));
       return;
     }
 
@@ -587,9 +474,14 @@ export default function App() {
 
   const handleUpdateSmallestStep = (taskId, smallestStep) => {
     if (isCloudMode) {
-      updateTaskStepInFirestore(uid, taskId, smallestStep)
-        .then(() => showToast({ message: 'Smallest step saved.' }, 2800))
-        .catch((err) => setSyncError(err.message));
+      updateTaskApi(taskId, { smallestStep })
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+          showToast({ message: 'Smallest step saved.' }, 2800);
+        })
+        .catch((err) => handleApiError(err, 'Could not update smallest step.'));
       return;
     }
 
@@ -610,9 +502,14 @@ export default function App() {
     };
 
     if (isCloudMode) {
-      updateTaskStatusInFirestore(uid, taskId, status)
-        .then(notifyStatus)
-        .catch((err) => setSyncError(err.message));
+      updateTaskApi(taskId, { status })
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+          notifyStatus();
+        })
+        .catch((err) => handleApiError(err, 'Could not update task status.'));
       return;
     }
 
@@ -647,9 +544,14 @@ export default function App() {
     };
 
     if (isCloudMode) {
-      updateTaskStatusInFirestore(uid, task.id, 'done')
-        .then(showWinCaptureToast)
-        .catch((err) => setSyncError(err.message));
+      updateTaskApi(task.id, { status: 'done' })
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+          showWinCaptureToast();
+        })
+        .catch((err) => handleApiError(err, 'Could not complete task.'));
       return;
     }
 
@@ -662,9 +564,14 @@ export default function App() {
 
   const handleDeleteTask = (taskId) => {
     if (isCloudMode) {
-      deleteTaskInFirestore(uid, taskId)
-        .then(() => showToast({ message: 'Task deleted.' }, 2800))
-        .catch((err) => setSyncError(err.message));
+      deleteTaskApi(taskId)
+        .then((res) => {
+          if (Array.isArray(res?.tasks)) {
+            setCloudState((prev) => ({ ...prev, tasks: res.tasks }));
+          }
+          showToast({ message: 'Task deleted.' }, 2800);
+        })
+        .catch((err) => handleApiError(err, 'Could not delete task.'));
       return;
     }
 
@@ -677,47 +584,67 @@ export default function App() {
 
   // Shared Space & Life Plans handlers
   const handleCreateSpace = async ({ name, displayName }) => {
-    const res = await createSharedSpace(uid, { name, displayName });
+    const res = await createSharedSpaceApi({ name, displayName });
+    applySpaceSnapshot(res);
     showToast({ message: `Shared space created. Invite code: ${res.inviteCode}` }, 5000);
   };
 
   const handleJoinSpace = async ({ inviteCode, displayName }) => {
-    await joinSharedSpaceByCode(uid, { inviteCode, displayName });
+    const res = await joinSharedSpaceApi({ inviteCode, displayName });
+    applySpaceSnapshot(res);
     showToast({ message: 'Joined your partner’s shared space.' }, 4000);
   };
 
-  const handleRotateInvite = async (oldCode) => {
+  const handleRotateInvite = async () => {
     if (!activeSpaceId) return;
-    const newCode = await rotateSpaceInviteCode(uid, activeSpaceId, oldCode);
-    showToast({ message: `New invite code ready: ${newCode}` }, 4000);
+    try {
+      const res = await updateSharedSpaceApi({ rotateInvite: true });
+      applySpaceSnapshot(res);
+      showToast({ message: `New invite code ready: ${res?.space?.inviteCode || ''}` }, 4000);
+    } catch (err) {
+      handleApiError(err, 'Could not generate a new invite code.');
+    }
   };
 
   const handleRenameSpace = async (newName) => {
     if (!activeSpaceId) return;
-    await renameSharedSpace(activeSpaceId, newName);
-    showToast({ message: 'Shared space renamed.' }, 3000);
+    try {
+      const res = await updateSharedSpaceApi({ name: newName });
+      applySpaceSnapshot(res);
+      showToast({ message: 'Shared space renamed.' }, 3000);
+    } catch (err) {
+      handleApiError(err, 'Could not rename shared space.');
+    }
   };
 
   const handleLeaveSpace = async () => {
     if (!activeSpaceId) return;
-    await leaveSharedSpace(uid, activeSpaceId);
-    showToast({ message: 'Left shared space.' }, 3200);
+    try {
+      const res = await leaveSharedSpaceApi();
+      applySpaceSnapshot(res);
+      showToast({ message: 'Left shared space.' }, 3200);
+    } catch (err) {
+      handleApiError(err, 'Could not leave shared space.');
+    }
   };
 
   const handleSaveLifePlan = (planPayload) => {
     if (isCloudMode && activeSpaceId) {
       const op = planPayload.id
-        ? updateLifePlanInFirestore(activeSpaceId, uid, planPayload.id, planPayload)
-        : createLifePlanInFirestore(activeSpaceId, uid, { ...planPayload, id: createId('plan') });
+        ? updateLifePlanApi(planPayload.id, planPayload)
+        : createLifePlanApi(planPayload);
 
       op
-        .then(() => {
+        .then((res) => {
+          if (Array.isArray(res?.plans)) {
+            setSpacePlans(res.plans);
+          }
           showToast(
             { message: planPayload.id ? 'Life plan updated.' : 'Life plan added to your shared space.' },
             3500
           );
         })
-        .catch((err) => setSyncError(err.message));
+        .catch((err) => handleApiError(err, 'Could not save life plan.'));
       return;
     }
 
@@ -768,9 +695,14 @@ export default function App() {
     };
 
     if (isCloudMode && activeSpaceId) {
-      updateLifePlanStatusInFirestore(activeSpaceId, plan.id, nextStatus)
-        .then(onDone)
-        .catch((err) => setSyncError(err.message));
+      updateLifePlanApi(plan.id, { status: nextStatus })
+        .then((res) => {
+          if (Array.isArray(res?.plans)) {
+            setSpacePlans(res.plans);
+          }
+          onDone();
+        })
+        .catch((err) => handleApiError(err, 'Could not update life plan status.'));
       return;
     }
 
@@ -785,9 +717,14 @@ export default function App() {
 
   const handleDeleteLifePlan = (planId) => {
     if (isCloudMode && activeSpaceId) {
-      deleteLifePlanInFirestore(activeSpaceId, planId)
-        .then(() => showToast({ message: 'Life plan removed.' }, 3000))
-        .catch((err) => setSyncError(err.message));
+      deleteLifePlanApi(planId)
+        .then((res) => {
+          if (Array.isArray(res?.plans)) {
+            setSpacePlans(res.plans);
+          }
+          showToast({ message: 'Life plan removed.' }, 3000);
+        })
+        .catch((err) => handleApiError(err, 'Could not delete life plan.'));
       return;
     }
 
@@ -809,13 +746,19 @@ export default function App() {
 
   const handleLoadStarterPlans = (starterPlans) => {
     if (isCloudMode && activeSpaceId) {
-      Promise.all(
-        starterPlans.map((p) =>
-          createLifePlanInFirestore(activeSpaceId, uid, { ...p, id: createId('plan') })
-        )
-      )
-        .then(() => showToast({ message: 'Starter life plans added.' }, 3200))
-        .catch((err) => setSyncError(err.message));
+      (async () => {
+        try {
+          let lastPlans = null;
+          for (const plan of starterPlans) {
+            const res = await createLifePlanApi(plan);
+            if (Array.isArray(res?.plans)) lastPlans = res.plans;
+          }
+          if (lastPlans) setSpacePlans(lastPlans);
+          showToast({ message: 'Starter life plans added.' }, 3200);
+        } catch (err) {
+          handleApiError(err, 'Could not add starter plans.');
+        }
+      })();
       return;
     }
 
@@ -856,9 +799,16 @@ export default function App() {
           return;
         }
         if (isCloudMode) {
-          replaceWorkspaceInFirestore(uid, normalized)
-            .then(() => showToast({ message: 'Personal backup restored to cloud workspace.' }, 3500))
-            .catch((err) => setSyncError(err.message));
+          replaceWorkspaceApi(normalized)
+            .then((res) => {
+              setCloudState({
+                wins: Array.isArray(res?.wins) ? res.wins : [],
+                tasks: Array.isArray(res?.tasks) ? res.tasks : [],
+                checkIns: Array.isArray(res?.checkIns) ? res.checkIns : [],
+              });
+              showToast({ message: 'Personal backup restored to your account.' }, 3500);
+            })
+            .catch((err) => handleApiError(err, 'Could not import backup to backend.'));
         } else {
           setLocalAppState(normalized);
           saveAppState(normalized);
@@ -873,12 +823,17 @@ export default function App() {
 
   const handleResetDemoData = () => {
     if (isCloudMode) {
-      replaceWorkspaceInFirestore(uid, SEED_DATA)
-        .then(() => {
+      replaceWorkspaceApi(SEED_DATA)
+        .then((res) => {
+          setCloudState({
+            wins: Array.isArray(res?.wins) ? res.wins : [],
+            tasks: Array.isArray(res?.tasks) ? res.tasks : [],
+            checkIns: Array.isArray(res?.checkIns) ? res.checkIns : [],
+          });
           setSelectedEnergy(3);
-          showToast({ message: 'Personal demo data restored to cloud workspace.' }, 3200);
+          showToast({ message: 'Personal demo data restored to your account.' }, 3200);
         })
-        .catch((err) => setSyncError(err.message));
+        .catch((err) => handleApiError(err, 'Could not reset account data.'));
       return;
     }
 
@@ -1072,6 +1027,13 @@ export default function App() {
         isOpen={wrapUpOpen}
         onClose={() => setWrapUpOpen(false)}
         onSaveWrapUp={handleSaveWrapUp}
+      />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onLogin={handleLogin}
+        onRegister={handleRegister}
       />
 
       <Toast toast={toast} onDismiss={dismissToast} />

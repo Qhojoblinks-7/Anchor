@@ -31,6 +31,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/(auth|workspace|wins|tasks|checkins|spaces)(.*)",
+      "destination": "/api/backend"
+    },
+    {
       "source": "/((?!api/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }

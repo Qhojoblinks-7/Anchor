@@ -110,10 +110,10 @@ export default function SettingsSheet({
                   )}
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-[#f4f4f5]">
-                      {user.displayName || 'Google Account'}
+                      {user.displayName || 'Anchor Account'}
                     </p>
                     <p className="truncate text-xs text-[#71717a]">
-                      {user.email || 'Synced to Cloud Firestore'}
+                      {user.email || 'Synced to Anchor Backend'}
                     </p>
                   </div>
                 </div>
@@ -129,7 +129,7 @@ export default function SettingsSheet({
             ) : (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs leading-relaxed text-[#a1a1aa]">
-                  Saving locally on this device. Sign in with Google to sync across phone and desktop and collaborate with your life partner.
+                  Saving locally on this device. Sign in or create an Anchor account to sync across phone and desktop and collaborate with your life partner.
                 </p>
                 <button
                   type="button"
@@ -140,7 +140,7 @@ export default function SettingsSheet({
                   className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-2 text-xs font-semibold text-[#050507] hover:bg-amber-200 whitespace-nowrap shrink-0"
                 >
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Sign in with Google</span>
+                  <span>Sign In / Register</span>
                 </button>
               </div>
             )}

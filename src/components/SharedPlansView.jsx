@@ -434,7 +434,7 @@ export default function SharedPlansView({
               Shared Life Plans
             </h1>
             <p className="text-sm text-[#a1a1aa]">
-              Draft plans you want to build with your life partner. Sign in with Google whenever you&apos;re ready to invite them and sync live.
+              Draft plans you want to build with your life partner. Sign in with your Anchor account whenever you&apos;re ready to invite them and sync live.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
