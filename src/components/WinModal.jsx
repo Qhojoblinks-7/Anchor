@@ -176,13 +176,13 @@ export default function WinModal({ isOpen, initialWin, onClose, onSave }) {
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-full px-4 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
+              className="min-h-[40px] rounded-lg px-4 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[44px] rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-5 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+              className="min-h-[40px] rounded-lg bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap shrink-0"
             >
               {isEditing ? 'Save Changes' : 'Save Win'}
             </button>

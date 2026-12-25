@@ -183,7 +183,7 @@ export default function LifePlanModal({ isOpen, initialPlan, onClose, onSave }) 
 
           <div className="space-y-1.5">
             <span className="block text-xs font-medium text-[#a1a1aa]">Stage</span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {STATUS_OPTIONS.map((opt) => {
                 const active = status === opt.value;
                 return (
@@ -191,10 +191,10 @@ export default function LifePlanModal({ isOpen, initialPlan, onClose, onSave }) 
                     key={opt.value}
                     type="button"
                     onClick={() => setStatus(opt.value)}
-                    className={`min-h-[38px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-amber-400/20 text-amber-200'
-                        : 'bg-[#09090b] text-[#a1a1aa] hover:bg-[#1a1a20] hover:text-[#f4f4f5]'
+                        ? 'bg-[#f4f4f5] text-[#09090b]'
+                        : 'border border-white/[0.08] text-[#a1a1aa] hover:bg-white/[0.04] hover:text-[#f4f4f5]'
                     }`}
                   >
                     {opt.label}
@@ -250,13 +250,13 @@ export default function LifePlanModal({ isOpen, initialPlan, onClose, onSave }) 
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-full px-4 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
+              className="min-h-[40px] rounded-lg px-4 py-2 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap shrink-0"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[44px] rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-5 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+              className="min-h-[40px] rounded-lg bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap shrink-0"
             >
               {isEditing ? 'Save Changes' : 'Save Life Plan'}
             </button>

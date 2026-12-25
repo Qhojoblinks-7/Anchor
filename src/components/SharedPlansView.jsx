@@ -43,7 +43,6 @@ export default function SharedPlansView({
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [expandedPlanId, setExpandedPlanId] = useState(null);
 
-  // Create / Join forms (when signed in without a space yet)
   const [setupMode, setSetupMode] = useState('create');
   const [newSpaceName, setNewSpaceName] = useState('Our Life Plan');
   const [creatorName, setCreatorName] = useState(
@@ -56,7 +55,6 @@ export default function SharedPlansView({
   const [spaceActionPending, setSpaceActionPending] = useState(false);
   const [spaceActionError, setSpaceActionError] = useState('');
 
-  // Space header controls
   const [copiedCode, setCopiedCode] = useState(false);
   const [editingSpaceName, setEditingSpaceName] = useState(false);
   const [spaceNameDraft, setSpaceNameDraft] = useState('');
@@ -118,38 +116,37 @@ export default function SharedPlansView({
   if (isCloudMode && spaceId && spaceLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-24 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="h-40 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
-          <div className="h-40 rounded-2xl border border-white/[0.08] bg-[#111114] animate-pulse" />
+        <div className="h-16 border-b border-white/[0.07] animate-pulse" />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="h-32 rounded-xl bg-white/[0.03] animate-pulse" />
+          <div className="h-32 rounded-xl bg-white/[0.03] animate-pulse" />
         </div>
       </div>
     );
   }
 
-  // Signed in, not paired yet
   if (isCloudMode && !spaceId) {
     return (
-      <div className="mx-auto max-w-lg space-y-5">
+      <div className="mx-auto max-w-lg space-y-6">
         <div className="space-y-1">
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f4f4f5]">
             Shared Plans
           </h1>
-          <p className="text-xs text-[#a1a1aa]">
+          <p className="text-xs text-[#71717a]">
             Create a private 2-person space or join your partner with an invite code.
           </p>
         </div>
 
-        <div className="inline-flex rounded-full bg-[#111114] p-1" role="group" aria-label="Space setup mode">
+        <div className="inline-flex rounded-lg border border-white/[0.08] p-1" role="group" aria-label="Space setup mode">
           <button
             type="button"
             onClick={() => {
               setSetupMode('create');
               setSpaceActionError('');
             }}
-            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] rounded-md px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               setupMode === 'create'
-                ? 'bg-white/[0.12] text-[#f4f4f5]'
+                ? 'bg-[#f4f4f5] text-[#09090b]'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
             }`}
           >
@@ -161,9 +158,9 @@ export default function SharedPlansView({
               setSetupMode('join');
               setSpaceActionError('');
             }}
-            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] rounded-md px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               setupMode === 'join'
-                ? 'bg-white/[0.12] text-[#f4f4f5]'
+                ? 'bg-[#f4f4f5] text-[#09090b]'
                 : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
             }`}
           >
@@ -172,7 +169,7 @@ export default function SharedPlansView({
         </div>
 
         {spaceActionError && (
-          <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-200">
+          <div className="rounded-lg border border-white/[0.12] bg-white/[0.04] px-4 py-2.5 text-xs text-amber-200">
             {spaceActionError}
           </div>
         )}
@@ -191,7 +188,7 @@ export default function SharedPlansView({
                   value={newSpaceName}
                   onChange={(e) => setNewSpaceName(e.target.value)}
                   placeholder="e.g., Our Life Plan"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#111114] px-4 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
                 />
               </div>
 
@@ -206,7 +203,7 @@ export default function SharedPlansView({
                   value={creatorName}
                   onChange={(e) => setCreatorName(e.target.value)}
                   placeholder="e.g., Alex"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#111114] px-4 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
                 />
               </div>
             </div>
@@ -214,7 +211,7 @@ export default function SharedPlansView({
             <button
               type="submit"
               disabled={spaceActionPending}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-amber-300/90 px-5 py-2 text-xs font-semibold text-[#050507] transition-opacity hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white disabled:opacity-50 whitespace-nowrap"
             >
               <HeartHandshake className="h-4 w-4" aria-hidden="true" />
               <span>{spaceActionPending ? 'Creating...' : 'Create Space'}</span>
@@ -234,7 +231,7 @@ export default function SharedPlansView({
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="e.g., ANCH84K2"
-                  className="font-mono-num w-full rounded-xl border border-white/[0.08] bg-[#111114] px-4 py-2.5 text-sm uppercase tracking-wider text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
+                  className="font-mono-num w-full rounded-lg border border-white/[0.08] bg-transparent px-3.5 py-2.5 text-sm uppercase tracking-wider text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
                 />
               </div>
 
@@ -249,7 +246,7 @@ export default function SharedPlansView({
                   value={joinName}
                   onChange={(e) => setJoinName(e.target.value)}
                   placeholder="e.g., Sam"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#111114] px-4 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
+                  className="w-full rounded-lg border border-white/[0.08] bg-transparent px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] focus:border-white/25 focus:outline-none"
                 />
               </div>
             </div>
@@ -257,7 +254,7 @@ export default function SharedPlansView({
             <button
               type="submit"
               disabled={spaceActionPending}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#f4f4f5] px-5 py-2 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white disabled:opacity-50 whitespace-nowrap"
             >
               <Users className="h-4 w-4" aria-hidden="true" />
               <span>{spaceActionPending ? 'Joining...' : 'Join Space'}</span>
@@ -272,16 +269,16 @@ export default function SharedPlansView({
   const partnerJoined = spaceMembers.length >= 2;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
       {isCloudMode && spaceInfo ? (
-        <section className="rounded-2xl border border-white/[0.08] bg-[#111114] p-4 sm:p-5">
+        <section className="border-b border-white/[0.07] pb-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
-                <span className="font-medium text-amber-200/90">Shared Space</span>
+                <span className="text-[#a1a1aa]">Shared Space</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#a1a1aa]">
+                <span>
                   {memberNames.length > 0 ? memberNames.join(' & ') : 'Just you'}
                 </span>
               </div>
@@ -300,25 +297,25 @@ export default function SharedPlansView({
                     autoFocus
                     value={spaceNameDraft}
                     onChange={(e) => setSpaceNameDraft(e.target.value)}
-                    className="rounded-full border border-white/[0.15] bg-[#09090b] px-3.5 py-1 text-sm font-semibold text-[#f4f4f5] focus:outline-none"
+                    className="rounded-lg border border-white/[0.15] bg-transparent px-3 py-1 text-sm font-semibold text-[#f4f4f5] focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="min-h-[34px] rounded-full bg-[#f4f4f5] px-3.5 py-1 text-xs font-semibold text-[#050507]"
+                    className="min-h-[32px] rounded-lg bg-[#f4f4f5] px-3 py-1 text-xs font-semibold text-[#09090b]"
                   >
                     Save
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingSpaceName(false)}
-                    className="min-h-[34px] rounded-full px-2.5 py-1 text-xs text-[#a1a1aa] hover:text-[#f4f4f5]"
+                    className="min-h-[32px] rounded-lg px-2.5 py-1 text-xs text-[#71717a] hover:text-[#f4f4f5]"
                   >
                     Cancel
                   </button>
                 </form>
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <h1 className="font-display text-xl font-semibold tracking-tight text-[#f4f4f5]">
+                  <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f4f4f5]">
                     {spaceInfo.name}
                   </h1>
                   <button
@@ -328,7 +325,7 @@ export default function SharedPlansView({
                       setEditingSpaceName(true);
                     }}
                     aria-label="Rename shared space"
-                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                    className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -336,20 +333,20 @@ export default function SharedPlansView({
               )}
 
               {!partnerJoined && spaceInfo.inviteCode && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-xs text-[#71717a]">Invite:</span>
-                  <code className="font-mono-num rounded-full bg-[#09090b] px-2.5 py-0.5 text-xs font-medium tracking-wider text-amber-200">
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <span className="text-[#71717a]">Invite code</span>
+                  <code className="font-mono-num font-medium tracking-wider text-amber-200/90">
                     {spaceInfo.inviteCode}
                   </code>
                   <button
                     type="button"
                     onClick={handleCopyInvite}
                     aria-label="Copy invite code"
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-[#d4d4d8] hover:bg-white/[0.12]"
+                    className="inline-flex min-h-[28px] items-center gap-1 rounded-lg border border-white/[0.08] px-2.5 py-0.5 text-xs text-[#d4d4d8] hover:bg-white/[0.05]"
                   >
                     {copiedCode ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-300" aria-hidden="true" />
+                        <Check className="h-3 w-3 text-[#f4f4f5]" aria-hidden="true" />
                         <span>Copied</span>
                       </>
                     ) : (
@@ -364,7 +361,7 @@ export default function SharedPlansView({
                     onClick={() => onRotateInvite(spaceInfo.inviteCode)}
                     aria-label="Rotate invite code"
                     title="New invite code"
-                    className="flex min-h-[30px] min-w-[30px] items-center justify-center rounded-full text-[#71717a] hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                    className="flex min-h-[28px] min-w-[28px] items-center justify-center rounded-lg text-[#71717a] hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -379,7 +376,7 @@ export default function SharedPlansView({
                   onClick={onRefreshSpace}
                   aria-label="Sync partner updates"
                   title="Sync updates"
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-white/[0.06] text-[#a1a1aa] transition-colors hover:bg-white/[0.12] hover:text-[#f4f4f5]"
+                  className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -388,28 +385,28 @@ export default function SharedPlansView({
               <button
                 type="button"
                 onClick={onOpenNewPlan}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-3.5 py-1.5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add Plan</span>
               </button>
 
               {confirmLeave ? (
-                <div className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-2.5 py-1">
+                <div className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] px-2 py-1">
                   <button
                     type="button"
                     onClick={() => {
                       onLeaveSpace();
                       setConfirmLeave(false);
                     }}
-                    className="rounded-full px-2 py-0.5 text-xs font-semibold text-amber-200 hover:bg-white/[0.08]"
+                    className="rounded px-2 py-0.5 text-xs font-semibold text-[#f4f4f5] hover:bg-white/[0.08]"
                   >
                     Leave
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmLeave(false)}
-                    className="rounded-full px-2 py-0.5 text-xs text-[#71717a] hover:text-[#f4f4f5]"
+                    className="rounded px-2 py-0.5 text-xs text-[#71717a] hover:text-[#f4f4f5]"
                   >
                     Cancel
                   </button>
@@ -420,7 +417,7 @@ export default function SharedPlansView({
                   onClick={() => setConfirmLeave(true)}
                   aria-label="Leave shared space"
                   title="Leave space"
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-white/[0.06] text-[#a1a1aa] transition-colors hover:bg-white/[0.12] hover:text-[#f4f4f5]"
+                  className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -429,7 +426,7 @@ export default function SharedPlansView({
           </div>
         </section>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-tight text-[#f4f4f5]">
               Shared Plans
@@ -442,14 +439,14 @@ export default function SharedPlansView({
             <button
               type="button"
               onClick={onSignIn}
-              className="min-h-[38px] rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.13] whitespace-nowrap"
+              className="min-h-[36px] rounded-lg border border-white/[0.1] px-3.5 py-1.5 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.05] whitespace-nowrap"
             >
               Sign in to Share
             </button>
             <button
               type="button"
               onClick={onOpenNewPlan}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] transition-colors hover:bg-amber-200 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-3.5 py-1.5 text-xs font-semibold text-[#09090b] transition-colors hover:bg-white whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Add Plan</span>
@@ -460,14 +457,14 @@ export default function SharedPlansView({
 
       {/* Horizon & Status Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-full bg-[#111114] p-1" role="group" aria-label="Filter plans by status">
+        <div className="inline-flex items-center gap-1" role="group" aria-label="Filter plans by status">
           <button
             type="button"
             onClick={() => setStatusFilter('open')}
-            className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               statusFilter === 'open'
-                ? 'bg-white/[0.12] text-[#f4f4f5]'
-                : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
+                ? 'bg-[#f4f4f5] text-[#09090b]'
+                : 'text-[#71717a] hover:bg-white/[0.04] hover:text-[#f4f4f5]'
             }`}
           >
             In Progress
@@ -475,10 +472,10 @@ export default function SharedPlansView({
           <button
             type="button"
             onClick={() => setStatusFilter('achieved')}
-            className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-medium transition-colors whitespace-nowrap ${
               statusFilter === 'achieved'
-                ? 'bg-emerald-400/20 text-emerald-200'
-                : 'text-[#a1a1aa] hover:text-[#f4f4f5]'
+                ? 'bg-[#f4f4f5] text-[#09090b]'
+                : 'text-[#71717a] hover:bg-white/[0.04] hover:text-[#f4f4f5]'
             }`}
           >
             Achieved
@@ -492,7 +489,7 @@ export default function SharedPlansView({
           id="horizon-filter-select"
           value={horizonFilter}
           onChange={(e) => setHorizonFilter(e.target.value)}
-          className="min-h-[38px] rounded-full border border-white/[0.08] bg-[#111114] px-3.5 py-1.5 text-xs font-medium text-[#d4d4d8] focus:border-white/25 focus:outline-none"
+          className="min-h-[36px] rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-1.5 text-xs font-medium text-[#a1a1aa] focus:border-white/25 focus:outline-none"
         >
           <option value="All">All horizons</option>
           {LIFE_PLAN_HORIZONS.map((horizon) => (
@@ -503,9 +500,9 @@ export default function SharedPlansView({
         </select>
       </div>
 
-      {/* Plans Grid */}
+      {/* Editorial Plans List */}
       {filteredPlans.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#111114] p-8 text-center space-y-3">
+        <div className="border-t border-white/[0.07] py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#f4f4f5]">
             {plans.length === 0 ? 'No shared plans yet' : 'No plans match this filter'}
           </p>
@@ -513,7 +510,7 @@ export default function SharedPlansView({
             <button
               type="button"
               onClick={onOpenNewPlan}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#050507] hover:bg-amber-200 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-4 py-1.5 text-xs font-semibold text-[#09090b] hover:bg-white whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Add First Plan</span>
@@ -522,7 +519,7 @@ export default function SharedPlansView({
               <button
                 type="button"
                 onClick={() => onLoadStarterPlans(SEED_DATA.sharedPlans)}
-                className="min-h-[38px] rounded-full bg-white/[0.07] px-4 py-1.5 text-xs font-medium text-[#d4d4d8] hover:bg-white/[0.12] hover:text-[#f4f4f5] whitespace-nowrap"
+                className="min-h-[36px] rounded-lg border border-white/[0.1] px-4 py-1.5 text-xs font-medium text-[#d4d4d8] hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap"
               >
                 Load Starter Ideas
               </button>
@@ -530,7 +527,7 @@ export default function SharedPlansView({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-2">
           {filteredPlans.map((plan) => {
             const hasExtra = Boolean(plan.whyItMatters || plan.partnerNote);
             const isExpanded = expandedPlanId === plan.id;
@@ -538,14 +535,12 @@ export default function SharedPlansView({
             return (
               <article
                 key={plan.id}
-                className={`rounded-2xl border bg-[#111114] p-4 sm:p-5 transition-colors hover:bg-[#16161b] ${
-                  plan.status === 'achieved' ? 'border-emerald-400/25' : 'border-white/[0.08]'
-                }`}
+                className="border-t border-white/[0.07] py-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717a]">
-                      <span className="font-medium text-amber-200/90">{plan.horizon}</span>
+                      <span className="text-[#a1a1aa]">{plan.horizon}</span>
                       <span aria-hidden="true">·</span>
                       <span>{plan.area}</span>
                       {plan.ownerLabel && plan.ownerLabel !== 'Together' && (
@@ -555,7 +550,7 @@ export default function SharedPlansView({
                         </>
                       )}
                     </div>
-                    <h2 className="font-display text-base font-semibold leading-snug text-[#f4f4f5]">
+                    <h2 className="font-display text-base font-medium leading-snug text-[#f4f4f5]">
                       {plan.title}
                     </h2>
                   </div>
@@ -566,7 +561,7 @@ export default function SharedPlansView({
                       onClick={() => onEditPlan(plan)}
                       aria-label={`Edit "${plan.title}"`}
                       title="Edit"
-                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                      className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -579,14 +574,14 @@ export default function SharedPlansView({
                             onDeletePlan(plan.id);
                             setConfirmDeleteId(null);
                           }}
-                          className="min-h-[32px] rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium text-[#f4f4f5] hover:bg-white/25 whitespace-nowrap"
+                          className="min-h-[30px] rounded-lg bg-[#f4f4f5] px-2.5 py-1 text-xs font-semibold text-[#09090b] hover:bg-white whitespace-nowrap"
                         >
                           Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[32px] rounded-full px-2 py-1 text-xs text-[#71717a] hover:text-[#f4f4f5]"
+                          className="min-h-[30px] rounded-lg px-2 py-1 text-xs text-[#71717a] hover:text-[#f4f4f5]"
                         >
                           Cancel
                         </button>
@@ -597,7 +592,7 @@ export default function SharedPlansView({
                         onClick={() => setConfirmDeleteId(plan.id)}
                         aria-label={`Delete "${plan.title}"`}
                         title="Delete"
-                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                        className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5]"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -606,14 +601,14 @@ export default function SharedPlansView({
                 </div>
 
                 {plan.nextStep && (
-                  <p className="mt-2 text-xs leading-relaxed text-[#d4d4d8]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#a1a1aa]">
                     <span className="text-[#71717a]">Next: </span>
                     {plan.nextStep}
                   </p>
                 )}
 
                 {isExpanded && hasExtra && (
-                  <div className="mt-2.5 space-y-1.5 border-t border-white/[0.06] pt-2.5">
+                  <div className="mt-2 space-y-1.5 pt-1">
                     {plan.whyItMatters && (
                       <p className="text-xs leading-relaxed text-[#a1a1aa]">
                         {plan.whyItMatters}
@@ -627,13 +622,13 @@ export default function SharedPlansView({
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     {plan.status !== 'achieved' ? (
                       <button
                         type="button"
                         onClick={() => onChangePlanStatus(plan, 'achieved')}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-[#d4d4d8] transition-colors hover:bg-emerald-400/15 hover:text-emerald-200 whitespace-nowrap"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/[0.08] px-2.5 py-1 text-xs font-medium text-[#d4d4d8] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap"
                       >
                         <Check className="h-3 w-3" aria-hidden="true" />
                         <span>Done</span>
@@ -642,7 +637,7 @@ export default function SharedPlansView({
                       <button
                         type="button"
                         onClick={() => onCelebrateWin(plan)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/25 whitespace-nowrap"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/[0.1] px-2.5 py-1 text-xs font-medium text-amber-200 transition-colors hover:bg-white/[0.05] whitespace-nowrap"
                       >
                         <span>Log as Win</span>
                       </button>
@@ -652,7 +647,7 @@ export default function SharedPlansView({
                       <button
                         type="button"
                         onClick={() => onSendStepToTasks(plan)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] whitespace-nowrap"
+                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#71717a] transition-colors hover:bg-white/[0.05] hover:text-[#f4f4f5] whitespace-nowrap"
                       >
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                         <span>To Tasks</span>

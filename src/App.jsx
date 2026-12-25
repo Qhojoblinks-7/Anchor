@@ -920,7 +920,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#050507] text-[#f4f4f5] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#09090b] text-[#f4f4f5] flex flex-col">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -938,15 +938,15 @@ export default function App() {
         authReady={authReady}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-7 lg:pb-12">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pt-9 lg:pb-14">
         <OfflineIndicator />
 
         {isCloudMode && cloudLoading ? (
           <div className="space-y-6">
-            <div className="h-28 rounded-xl border border-white/[0.08] bg-[#111114] animate-pulse" />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="h-80 rounded-xl border border-white/[0.08] bg-[#111114] animate-pulse lg:col-span-7" />
-              <div className="h-80 rounded-xl border border-white/[0.08] bg-[#111114] animate-pulse lg:col-span-5" />
+            <div className="h-16 border-y border-white/[0.07] animate-pulse" />
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+              <div className="h-72 rounded-xl bg-white/[0.03] animate-pulse lg:col-span-7" />
+              <div className="h-72 rounded-xl bg-white/[0.03] animate-pulse lg:col-span-5" />
             </div>
           </div>
         ) : (

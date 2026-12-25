@@ -34,15 +34,15 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
     return (
       <section
         aria-label="Wins Reminder"
-        className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111114] px-4 py-3.5 sm:px-5"
+        className="flex items-center justify-between gap-4 border-y border-white/[0.07] py-3.5"
       >
-        <p className="text-xs text-[#a1a1aa]">
-          Your Wins Ledger is empty. Log a small win to keep proof in your corner.
+        <p className="text-xs text-[#71717a]">
+          Your Wins Ledger is empty. Log one small win to keep proof in your corner.
         </p>
         <button
           type="button"
           onClick={onOpenLogWin}
-          className="min-h-[36px] rounded-full bg-white/[0.08] px-3.5 py-1.5 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.14] whitespace-nowrap shrink-0"
+          className="min-h-[36px] rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#f4f4f5] transition-colors hover:bg-white/[0.05] whitespace-nowrap shrink-0"
         >
           Log First Win
         </button>
@@ -53,29 +53,23 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
   return (
     <section
       aria-label="Wins Reminder"
-      className={`rounded-2xl border bg-[#111114] px-4 py-3.5 transition-colors sm:px-5 ${
-        isLowEnergy
-          ? 'border-teal-400/25'
-          : activeWin.pinned
-            ? 'border-amber-400/25'
-            : 'border-white/[0.08]'
-      }`}
+      className="border-y border-white/[0.07] py-3.5"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex items-center gap-2 text-xs">
-            <span className={isLowEnergy ? 'font-medium text-teal-300' : 'font-medium text-amber-200/90'}>
+          <div className="flex items-center gap-2 text-xs text-[#71717a]">
+            <span className={activeWin.pinned ? 'text-amber-200/90' : 'text-[#a1a1aa]'}>
               {isLowEnergy ? 'Proof on a low day' : 'Recent proof'}
             </span>
-            <span className="text-[#71717a]" aria-hidden="true">·</span>
-            <span className="text-[#71717a] truncate">{activeWin.category}</span>
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{activeWin.category}</span>
           </div>
-          <p className="truncate font-display text-sm font-semibold text-[#f4f4f5] sm:text-base">
+          <p className="truncate font-display text-sm font-medium text-[#f4f4f5]">
             {activeWin.title}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           {activeWin.hardContext && (
             <button
               type="button"
@@ -83,7 +77,7 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
               aria-expanded={showContext}
               aria-label={showContext ? 'Hide win context' : 'Show win context'}
               title={showContext ? 'Hide context' : 'Read context'}
-              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+              className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.04] hover:text-[#f4f4f5]"
             >
               {showContext ? (
                 <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -99,7 +93,7 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
             disabled={wins.length <= 1}
             aria-label="Show another past win"
             title="Show another past win"
-            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-[#f4f4f5] disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-[#71717a] transition-colors hover:bg-white/[0.04] hover:text-[#f4f4f5] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -110,10 +104,10 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
             aria-pressed={activeWin.pinned}
             aria-label={activeWin.pinned ? 'Unpin win' : 'Pin win'}
             title={activeWin.pinned ? 'Unpin win' : 'Pin win'}
-            className={`flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full transition-colors ${
+            className={`flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg transition-colors ${
               activeWin.pinned
-                ? 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
-                : 'text-[#a1a1aa] hover:bg-white/[0.06] hover:text-[#f4f4f5]'
+                ? 'text-amber-200 hover:bg-white/[0.04]'
+                : 'text-[#71717a] hover:bg-white/[0.04] hover:text-[#f4f4f5]'
             }`}
           >
             {activeWin.pinned ? (
@@ -126,7 +120,7 @@ export default function WinsReminderBanner({ wins, selectedEnergy, onTogglePin, 
       </div>
 
       {showContext && activeWin.hardContext && (
-        <p className="mt-2.5 border-t border-white/[0.06] pt-2.5 text-xs leading-relaxed text-[#a1a1aa]">
+        <p className="mt-2 text-xs leading-relaxed text-[#a1a1aa]">
           {activeWin.hardContext}
         </p>
       )}

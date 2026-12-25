@@ -202,10 +202,10 @@ export default function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/[0.12] bg-[#111114] shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-white/[0.1] bg-[#111114] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <form onSubmit={handleSubmit} className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
+        <form onSubmit={handleSubmit} className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[#71717a]" aria-hidden="true" />
           <input
             type="text"
@@ -219,13 +219,13 @@ export default function CommandPalette({
             type="button"
             onClick={onClose}
             aria-label="Close quick jump"
-            className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-[#71717a] hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+            className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-[#71717a] hover:bg-white/[0.05] hover:text-[#f4f4f5]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
 
-        <div className="max-h-[55dvh] overflow-y-auto divide-y divide-white/[0.05] p-1.5">
+        <div className="max-h-[55dvh] overflow-y-auto divide-y divide-white/[0.05] p-1">
           {items.length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-[#71717a]">
               No matching actions or items.
@@ -238,10 +238,10 @@ export default function CommandPalette({
                   key={item.id}
                   type="button"
                   onClick={item.run}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.06]"
+                  className="flex min-h-[42px] w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/[0.05]"
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <IconComp className="h-3.5 w-3.5 shrink-0 text-amber-200/80" aria-hidden="true" />
+                    <IconComp className="h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" aria-hidden="true" />
                     <span className="truncate text-sm font-medium text-[#f4f4f5]">
                       {item.label}
                     </span>
