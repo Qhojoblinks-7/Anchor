@@ -1,0 +1,591 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 12 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function parentWorkspaceExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isSpaceMember(spaceId) {
+      return isVerifiedUser()
+        && isValidId(spaceId)
+        && exists(/databases/$(database)/documents/sharedSpaces/$(spaceId)/members/$(request.auth.uid));
+    }
+
+    function isIsoDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validation Blueprint: UserRoot
+    function isValidUserRoot(data, userId) {
+      return data.keys().hasAll(['ownerId', 'seededDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'seededDemo', 'activeSpaceId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.seededDemo is bool
+        && (!('activeSpaceId' in data) || (data.activeSpaceId is string && data.activeSpaceId.size() <= 128 && (data.activeSpaceId == '' || isValidId(data.activeSpaceId))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Win
+    function isValidWin(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'category',
+          'date',
+          'hardContext',
+          'proofNote',
+          'pinned',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'category',
+          'date',
+          'hardContext',
+          'proofNote',
+          'pinned',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.category is string
+        && data.category in ['Shipped', 'Learning', 'Resilience', 'Personal']
+        && isIsoDateString(data.date)
+        && data.hardContext is string
+        && data.hardContext.size() <= 600
+        && data.proofNote is string
+        && data.proofNote.size() <= 400
+        && data.pinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Task
+    function isValidTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'category',
+          'energyNeeded',
+          'smallestStep',
+          'status',
+          'createdDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'category',
+          'energyNeeded',
+          'smallestStep',
+          'status',
+          'createdDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.category is string
+        && data.category in ['Build', 'Study', 'Client', 'Life']
+        && data.energyNeeded is string
+        && data.energyNeeded in ['Low', 'Medium', 'High']
+        && data.smallestStep is string
+        && data.smallestStep.size() <= 300
+        && data.status is string
+        && data.status in ['todo', 'done', 'deferred']
+        && isIsoDateString(data.createdDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CheckIn
+    function isValidCheckIn(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'timestamp',
+          'energy',
+          'mood',
+          'blocker',
+          'response',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'timestamp',
+          'energy',
+          'mood',
+          'blocker',
+          'response',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.timestamp is string
+        && data.timestamp.size() >= 1
+        && data.timestamp.size() <= 40
+        && data.energy is int
+        && data.energy >= 1
+        && data.energy <= 5
+        && data.mood is string
+        && data.mood in ['', 'Overwhelmed', 'Stuck', 'Calm', 'Motivated', 'Tired']
+        && data.blocker is string
+        && data.blocker.size() <= 400
+        && data.response is map
+        && data.response.keys().hasAll(['validation', 'winReminder', 'nextApproach'])
+        && data.response.keys().hasOnly(['validation', 'winReminder', 'nextApproach'])
+        && data.response.validation is string
+        && data.response.validation.size() <= 1200
+        && data.response.winReminder is string
+        && data.response.winReminder.size() <= 1200
+        && data.response.nextApproach is string
+        && data.response.nextApproach.size() <= 1200
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: SharedSpace
+    function isValidSharedSpace(data) {
+      return data.keys().hasAll(['name', 'createdBy', 'inviteCode', 'memberCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'createdBy', 'inviteCode', 'memberCount', 'createdAt', 'updatedAt'])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && isValidInviteCode(data.inviteCode)
+        && data.memberCount is int
+        && data.memberCount >= 0
+        && data.memberCount <= 2
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SpaceMember
+    function isValidSpaceMember(data, spaceId, memberUid) {
+      return data.keys().hasAll(['uid', 'spaceId', 'displayName', 'role', 'inviteCode', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'spaceId', 'displayName', 'role', 'inviteCode', 'joinedAt'])
+        && data.uid is string
+        && data.uid == memberUid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.spaceId is string
+        && data.spaceId == spaceId
+        && isValidId(data.spaceId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.role is string
+        && data.role in ['creator', 'partner']
+        && data.inviteCode is string
+        && data.inviteCode.size() <= 12
+        && (data.inviteCode == '' || isValidInviteCode(data.inviteCode))
+        && data.joinedAt is timestamp;
+    }
+
+    // Validation Blueprint: SpaceInvite
+    function isValidSpaceInvite(data, inviteCode) {
+      return data.keys().hasAll(['spaceId', 'inviteCode', 'createdBy', 'active', 'createdAt'])
+        && data.keys().hasOnly(['spaceId', 'inviteCode', 'createdBy', 'active', 'createdAt'])
+        && data.spaceId is string
+        && isValidId(data.spaceId)
+        && isValidInviteCode(data.inviteCode)
+        && data.inviteCode == inviteCode
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: LifePlan
+    function isValidLifePlan(data, spaceId) {
+      return data.keys().hasAll([
+          'spaceId',
+          'createdBy',
+          'title',
+          'area',
+          'horizon',
+          'whyItMatters',
+          'nextStep',
+          'ownerLabel',
+          'status',
+          'partnerNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'spaceId',
+          'createdBy',
+          'title',
+          'area',
+          'horizon',
+          'whyItMatters',
+          'nextStep',
+          'ownerLabel',
+          'status',
+          'partnerNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.spaceId is string
+        && data.spaceId == spaceId
+        && isValidId(data.spaceId)
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.area is string
+        && data.area in ['Home & Living', 'Finances', 'Travel & Rest', 'Health & Rhythm', 'Family & Future']
+        && data.horizon is string
+        && data.horizon in ['This Month', 'This Season', 'This Year', 'Long-Term']
+        && data.whyItMatters is string
+        && data.whyItMatters.size() <= 600
+        && data.nextStep is string
+        && data.nextStep.size() <= 300
+        && data.ownerLabel is string
+        && data.ownerLabel in ['Together', 'Me', 'Partner']
+        && data.status is string
+        && data.status in ['exploring', 'active', 'achieved']
+        && data.partnerNote is string
+        && data.partnerNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Personal workspace root document (zero PII stored)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserRoot(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserRoot(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['seededDemo', 'activeSpaceId', 'updatedAt']);
+      allow delete: if false;
+
+      // Wins subcollection
+      match /wins/{winId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(winId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(winId)
+          && isValidWin(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            parentWorkspaceExists(userId)
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(winId)
+          && isValidWin(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'category',
+              'date',
+              'hardContext',
+              'proofNote',
+              'pinned',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(winId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Tasks subcollection
+      match /tasks/{taskId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            parentWorkspaceExists(userId)
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().createdDate == existing().createdDate
+          && incoming().updatedAt == request.time
+          && parentWorkspaceExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['smallestStep', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'category',
+              'energyNeeded',
+              'smallestStep',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // CheckIns subcollection (append-only empathy check-in log)
+      match /checkIns/{checkInId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(checkInId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isVerifiedOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(checkInId)
+          && isValidCheckIn(incoming(), userId)
+          && incoming().createdAt == request.time
+          && (
+            parentWorkspaceExists(userId)
+            || existsAfter(/databases/$(database)/documents/users/$(userId))
+          );
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(checkInId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // Secret single-doc invite lookup (listing strictly forbidden)
+    match /spaceInvites/{inviteCode} {
+      allow get: if isVerifiedUser() && isValidInviteCode(inviteCode);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidInviteCode(inviteCode)
+        && isValidSpaceInvite(incoming(), inviteCode)
+        && incoming().createdBy == request.auth.uid
+        && incoming().active == true
+        && incoming().createdAt == request.time
+        && (
+          exists(/databases/$(database)/documents/sharedSpaces/$(incoming().spaceId)/members/$(request.auth.uid))
+          || existsAfter(/databases/$(database)/documents/sharedSpaces/$(incoming().spaceId)/members/$(request.auth.uid))
+        );
+      allow update: if isVerifiedUser()
+        && isValidInviteCode(inviteCode)
+        && isValidSpaceInvite(incoming(), inviteCode)
+        && incoming().spaceId == existing().spaceId
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['active'])
+        && incoming().active == false
+        && (
+          existing().createdBy == request.auth.uid
+          || existsAfter(/databases/$(database)/documents/sharedSpaces/$(existing().spaceId)/members/$(request.auth.uid))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidInviteCode(inviteCode)
+        && existing().createdBy == request.auth.uid;
+    }
+
+    // Partner shared life-planning spaces (capped at 2 members)
+    match /sharedSpaces/{spaceId} {
+      allow get: if isSpaceMember(spaceId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(spaceId)
+        && isValidSharedSpace(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().memberCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/sharedSpaces/$(spaceId)/members/$(request.auth.uid));
+      allow update: if isVerifiedUser()
+        && isValidId(spaceId)
+        && isValidSharedSpace(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Existing member renames space or rotates invite code
+          (
+            isSpaceMember(spaceId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'inviteCode', 'updatedAt'])
+          )
+          // Action 2: Partner joins via active invite code (increments memberCount up to 2)
+          || (
+            existing().memberCount < 2
+            && incoming().memberCount == existing().memberCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/sharedSpaces/$(spaceId)/members/$(request.auth.uid))
+          )
+          // Action 3: Member leaves (decrements memberCount down to >= 0)
+          || (
+            isSpaceMember(spaceId)
+            && existing().memberCount >= 1
+            && incoming().memberCount == existing().memberCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+            && !existsAfter(/databases/$(database)/documents/sharedSpaces/$(spaceId)/members/$(request.auth.uid))
+          )
+        );
+      allow delete: if false;
+
+      // Space members subcollection
+      match /members/{memberUid} {
+        allow get: if isSpaceMember(spaceId) && isValidId(memberUid);
+        allow list: if isSpaceMember(spaceId) && existing().spaceId == spaceId;
+        allow create: if isVerifiedOwner(memberUid)
+          && isValidId(spaceId)
+          && isValidId(memberUid)
+          && isValidSpaceMember(incoming(), spaceId, memberUid)
+          && incoming().joinedAt == request.time
+          && (
+            (
+              incoming().role == 'creator'
+              && getAfter(/databases/$(database)/documents/sharedSpaces/$(spaceId)).data.createdBy == request.auth.uid
+            )
+            || (
+              incoming().role == 'partner'
+              && isValidInviteCode(incoming().inviteCode)
+              && exists(/databases/$(database)/documents/spaceInvites/$(incoming().inviteCode))
+              && get(/databases/$(database)/documents/spaceInvites/$(incoming().inviteCode)).data.spaceId == spaceId
+              && get(/databases/$(database)/documents/spaceInvites/$(incoming().inviteCode)).data.active == true
+              && get(/databases/$(database)/documents/sharedSpaces/$(spaceId)).data.memberCount < 2
+            )
+          );
+        allow update: if isVerifiedOwner(memberUid)
+          && isValidId(spaceId)
+          && isValidId(memberUid)
+          && isValidSpaceMember(incoming(), spaceId, memberUid)
+          && incoming().uid == existing().uid
+          && incoming().spaceId == existing().spaceId
+          && incoming().role == existing().role
+          && incoming().inviteCode == existing().inviteCode
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName']);
+        allow delete: if isVerifiedOwner(memberUid) && isValidId(spaceId) && isValidId(memberUid);
+      }
+
+      // Shared life plans subcollection
+      match /plans/{planId} {
+        allow get: if isSpaceMember(spaceId)
+          && isValidId(planId)
+          && existing().spaceId == spaceId;
+        allow list: if isSpaceMember(spaceId)
+          && existing().spaceId == spaceId;
+        allow create: if isSpaceMember(spaceId)
+          && isValidId(planId)
+          && isValidLifePlan(incoming(), spaceId)
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSpaceMember(spaceId)
+          && isValidId(planId)
+          && isValidLifePlan(incoming(), spaceId)
+          && incoming().spaceId == existing().spaceId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['partnerNote', 'nextStep', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'area',
+              'horizon',
+              'whyItMatters',
+              'nextStep',
+              'ownerLabel',
+              'status',
+              'partnerNote',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isSpaceMember(spaceId)
+          && isValidId(planId)
+          && existing().spaceId == spaceId;
+      }
+    }
+  }
+}

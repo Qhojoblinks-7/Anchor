@@ -1,0 +1,418 @@
+{
+  "entities": {
+    "UserRoot": {
+      "title": "UserRoot",
+      "description": "Per-user workspace root document anchoring personal subcollections and optional active shared space ID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seededDemo": {
+          "type": "boolean"
+        },
+        "activeSpaceId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "seededDemo", "createdAt", "updatedAt"]
+    },
+    "Win": {
+      "title": "Win",
+      "description": "A logged achievement, boundary, or resilience moment.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Shipped", "Learning", "Resilience", "Personal"]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "hardContext": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "proofNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "date",
+        "hardContext",
+        "proofNote",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "An energy-tagged commitment with an optional smallest starting step.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Build", "Study", "Client", "Life"]
+        },
+        "energyNeeded": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"]
+        },
+        "smallestStep": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "done", "deferred"]
+        },
+        "createdDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "energyNeeded",
+        "smallestStep",
+        "status",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CheckIn": {
+      "title": "CheckIn",
+      "description": "An empathy-first check-in entry and its 3-part generated response.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "energy": {
+          "type": "integer"
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["", "Overwhelmed", "Stuck", "Calm", "Motivated", "Tired"]
+        },
+        "blocker": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "response": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "timestamp",
+        "energy",
+        "mood",
+        "blocker",
+        "response",
+        "createdAt"
+      ]
+    },
+    "SharedSpace": {
+      "title": "SharedSpace",
+      "description": "A 2-partner shared life planning space.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "memberCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "createdBy", "inviteCode", "memberCount", "createdAt", "updatedAt"]
+    },
+    "SpaceMember": {
+      "title": "SpaceMember",
+      "description": "Membership record inside a shared partner space (zero PII stored).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "spaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["creator", "partner"]
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 12
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "spaceId", "displayName", "role", "inviteCode", "joinedAt"]
+    },
+    "SpaceInvite": {
+      "title": "SpaceInvite",
+      "description": "Single-use invite code lookup mapping an 8-character secret code to a shared space.",
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["spaceId", "inviteCode", "createdBy", "active", "createdAt"]
+    },
+    "LifePlan": {
+      "title": "LifePlan",
+      "description": "A shared life plan, milestone, or intention co-owned by life partners.",
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "area": {
+          "type": "string",
+          "enum": ["Home & Living", "Finances", "Travel & Rest", "Health & Rhythm", "Family & Future"]
+        },
+        "horizon": {
+          "type": "string",
+          "enum": ["This Month", "This Season", "This Year", "Long-Term"]
+        },
+        "whyItMatters": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "nextStep": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "ownerLabel": {
+          "type": "string",
+          "enum": ["Together", "Me", "Partner"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["exploring", "active", "achieved"]
+        },
+        "partnerNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "spaceId",
+        "createdBy",
+        "title",
+        "area",
+        "horizon",
+        "whyItMatters",
+        "nextStep",
+        "ownerLabel",
+        "status",
+        "partnerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserRoot" },
+      "description": "Owner-scoped workspace root document."
+    },
+    "/users/{userId}/wins/{winId}": {
+      "schema": { "$ref": "#/entities/Win" },
+      "description": "Private wins ledger entries owned by userId."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Private tasks owned by userId."
+    },
+    "/users/{userId}/checkIns/{checkInId}": {
+      "schema": { "$ref": "#/entities/CheckIn" },
+      "description": "Private empathy check-in history owned by userId."
+    },
+    "/sharedSpaces/{spaceId}": {
+      "schema": { "$ref": "#/entities/SharedSpace" },
+      "description": "Partner life-planning shared workspace."
+    },
+    "/sharedSpaces/{spaceId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/SpaceMember" },
+      "description": "Members of the shared space (capped at 2)."
+    },
+    "/sharedSpaces/{spaceId}/plans/{planId}": {
+      "schema": { "$ref": "#/entities/LifePlan" },
+      "description": "Shared life plans inside the partner workspace."
+    },
+    "/spaceInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/SpaceInvite" },
+      "description": "Secret invite code lookup for joining a partner space."
+    }
+  }
+}

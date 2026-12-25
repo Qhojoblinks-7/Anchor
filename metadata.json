@@ -1,0 +1,6 @@
+{
+  "name": "Anchor",
+  "description": "A calm personal life planner and empathetic wins companion that adapts focus to your energy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
