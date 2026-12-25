@@ -3,7 +3,7 @@ services:
     name: anchor-life-planner
     runtime: node
     plan: free
-    buildCommand: npm install --include=dev && npm run build && npx esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.mjs
+    buildCommand: npm install --include=dev && npm run build
     startCommand: node server.mjs
     healthCheckPath: /api/push/public-key
     envVars:
