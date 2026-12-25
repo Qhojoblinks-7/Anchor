@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth';
 import Navbar from './components/Navbar.jsx';
 import TodayView from './components/TodayView.jsx';
 import WinsLedgerView from './components/WinsLedgerView.jsx';
@@ -122,6 +128,18 @@ export default function App() {
       setAuthReady(true);
       return undefined;
     }
+    getRedirectResult(auth).catch((error) => {
+      if (error?.code === 'auth/unauthorized-domain') {
+        showToast(
+          {
+            message: `Add "${window.location.hostname}" to Firebase Auth Authorized domains.`,
+          },
+          6500
+        );
+      } else if (error?.code) {
+        showToast({ message: `Sign-in failed (${error.code}).` }, 5000);
+      }
+    });
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
@@ -137,7 +155,7 @@ export default function App() {
       }
     });
     return unsubscribe;
-  }, []);
+  }, [showToast]);
 
   // Personal Firestore workspace sync when signed in
   const uid = user?.uid || null;
@@ -319,8 +337,71 @@ export default function App() {
       await signInWithPopup(auth, googleProvider);
       showToast({ message: 'Signed in. Syncing with Anchor Cloud.' }, 3500);
     } catch (error) {
-      if (error?.code === 'auth/popup-closed-by-user') return;
-      showToast({ message: 'Sign-in was cancelled or blocked by popup settings.' }, 4000);
+      const code = error?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+
+      if (code === 'auth/unauthorized-domain') {
+        showToast(
+          {
+            message: `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
+          },
+          7000
+        );
+        return;
+      }
+
+      if (code === 'auth/invalid-api-key' || code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.') {
+        showToast(
+          { message: 'Invalid Firebase API key. Check FIREBASE_API_KEY in Vercel (no quotes or spaces).' },
+          6000
+        );
+        return;
+      }
+
+      if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+        showToast(
+          { message: 'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method.' },
+          6000
+        );
+        return;
+      }
+
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        const isTopLevel = (() => {
+          try {
+            return window.self === window.top;
+          } catch {
+            return false;
+          }
+        })();
+        if (isTopLevel) {
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch {
+            // Fall through to message below
+          }
+        }
+        showToast(
+          { message: 'Popup was blocked by your browser. Allow popups for this site and try again.' },
+          5500
+        );
+        return;
+      }
+
+      if (code === 'auth/network-request-failed') {
+        showToast({ message: 'Network error during sign-in. Check your connection and try again.' }, 5000);
+        return;
+      }
+
+      showToast(
+        {
+          message: code
+            ? `Google Sign-In failed (${code}).`
+            : 'Sign-in was cancelled or blocked by popup settings.',
+        },
+        5500
+      );
     }
   };
 
